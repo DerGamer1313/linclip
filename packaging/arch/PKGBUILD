@@ -1,16 +1,17 @@
-# Maintainer: Clipline contributors
-pkgname=clipline
+# Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
+# Maintainer: Linclip contributors
+pkgname=linclip
 pkgver=1.0.0
 pkgrel=1
 pkgdesc="Save the last moments of your screen with one key"
 arch=('x86_64')
-url="https://github.com/erqf1/clipline"
+url="https://github.com/DerGamer1313/linclip"
 license=('Apache-2.0')
 depends=('qt6-base' 'qt6-wayland' 'ffmpeg' 'libx11' 'gstreamer' 'gst-plugins-base' 'gst-plugin-pipewire')
 makedepends=('cmake' 'ninja')
 options=('!debug')
-# CI packt den Quellbaum als clipline-src.tar.gz
-source=("clipline-src.tar.gz")
+# CI packt den Quellbaum als linclip-src.tar.gz
+source=("linclip-src.tar.gz")
 sha256sums=('SKIP')
 
 build() {
@@ -23,4 +24,6 @@ package() {
   cd "$srcdir"
   DESTDIR="$pkgdir" cmake --install build
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 NOTICE "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
+  install -Dm644 licenses/RNNoise-BSD-3-Clause.txt "$pkgdir/usr/share/licenses/$pkgname/RNNoise-BSD-3-Clause.txt"
 }

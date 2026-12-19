@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #pragma once
 #include <QColor>
 #include <QIcon>
@@ -31,8 +32,8 @@ QString originalStyleName();
 QString currentStyleName();
 
 // Logos + Symbole (mit QPainter gezeichnet)
-QPixmap cliplineLogo(int size, bool recording = false, bool paused = false);
-QIcon cliplineIcon();
+QPixmap linclipLogo(int size, bool recording = false, bool paused = false);
+QIcon linclipIcon();
 
 enum class Ic { Record, Folder, Gear, Play, Edit, Reveal, Trash, Rename, Pause, Check };
 QIcon icon(Ic id, const QColor& c);

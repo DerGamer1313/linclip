@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 // Linux: Bildschirme (Qt/X11), Hotkey (XGrabKey in eigenem Thread, unter Wayland über wayland_hotkeys),
 // Autostart (~/.config/autostart), Hinweise (Benachrichtigungsdienst) und Töne
 #include <QApplication>
@@ -54,12 +55,13 @@ QList<Monitor> listMonitors() {
 bool setAutostart(bool on) {
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/autostart";
     const QString path = dir + "/" + kLinuxAppId + ".desktop";
-    QFile::remove(dir + "/clipline.desktop");  // alter Name (vor der App-ID)
+    for (const char* old : {"/clipline.desktop", "/win.mert.Clipline.desktop"})  // Namen vor der Umbenennung
+        QFile::remove(dir + old);
     if (!on) return QFile::remove(path) || !QFile::exists(path);
     QDir().mkpath(dir);
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
-    f.write(QString("[Desktop Entry]\nType=Application\nName=Clipline\nExec=\"%1\" --background\nIcon=clipline\n"
+    f.write(QString("[Desktop Entry]\nType=Application\nName=Linclip\nExec=\"%1\" --background\nIcon=linclip\n"
                     "X-GNOME-Autostart-enabled=true\nNoDisplay=false\n")
                 .arg(QCoreApplication::applicationFilePath()).toUtf8());
     return true;
@@ -73,7 +75,7 @@ bool desktopNotify(const QString& title, const QString& text, int ms, bool warni
     QVariantMap hints;
     hints["urgency"] = QVariant::fromValue(uchar(warning ? 2 : 1));
     hints["desktop-entry"] = QString(kLinuxAppId);
-    msg.setArguments({QString("Clipline"), uint(0), QString("clipline"), title, text, QStringList(), hints, ms});
+    msg.setArguments({QString("Linclip"), uint(0), QString("linclip"), title, text, QStringList(), hints, ms});
     QDBusConnection bus = QDBusConnection::sessionBus();
     QDBusConnectionInterface* iface = bus.interface();
     if (!iface || !iface->isServiceRegistered("org.freedesktop.Notifications").value()) return false;

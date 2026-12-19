@@ -1,6 +1,7 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 // Entwickler-Test: Einstellungen immer wieder öffnen, zufällig ändern und speichern/abbrechen - mit echter
 // Aufnahme, Hotkeys und Tray (wie beim Nutzer). Findet Abstürze beim Ändern der Einstellungen im Nachhinein.
-// Aufruf: clipline --settingstest <ordner> [runden] [seed]   (Protokoll: <ordner>/settingstest.txt)
+// Aufruf: linclip --settingstest <ordner> [runden] [seed]   (Protokoll: <ordner>/settingstest.txt)
 #include "settingstest.h"
 
 #include <QAbstractButton>

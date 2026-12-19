@@ -1,5 +1,4 @@
-Ruhigere Oberfläche: Knöpfe im Stil Minimal sind keine Pillen mehr, Karten, Felder und Menüs haben einheitliche, kleinere Ecken, Minimal nutzt die Systemschrift.
+<!-- Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes. -->
+Linclip – Fork von [Clipline](https://github.com/erqf1/clipline): kein eingebauter Updater, Aufnahme funktioniert mit ffmpeg 9 und passt sich an neuere ffmpeg-Versionen an, 75/90/100 fps und die Bildwiederholrate des Bildschirms wählbar, KDE-Tastenkürzel repariert, neues Pinguin-Logo. Einstellungen von Clipline werden beim ersten Start übernommen.
 
-Jetzt auch in dieser Version: Findet Clipline ein Update, kommt nur eine kurze Benachrichtigung (einmal pro Version) und ein Eintrag „Update installieren“ im Tray-Menü; die Benachrichtigung lässt sich in den Einstellungen abschalten. Dazu die Korrekturen aus 1.9.5 (kein Absturz beim Speichern der Einstellungen, Wayland ohne Zeitstempel des Desktops).
-
-Alles Neue: https://mert.win/clip/changelog.html
+Lizenzen: Linclip steht unter Apache 2.0 (LICENSE, NOTICE). Die Windows- und macOS-Pakete enthalten FFmpeg (GPL) und Qt (LGPLv3), Details in licenses/THIRD-PARTY.md.

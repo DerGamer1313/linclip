@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #pragma once
 #include <QList>
 #include <QObject>
@@ -44,17 +45,17 @@ bool desktopNotify(const QString& title, const QString& text, int ms, bool warni
 bool recordMicTest(const QString& mic, double seconds, const MicTuning& tuning, const QString& wavOut, QString* error);
 void playWavFile(const QString& path);
 // Linux: App-ID für Desktop-Datei, Wayland und Portale (Portale verlangen eine ID mit Punkt)
-inline constexpr const char* kLinuxAppId = "win.mert.Clipline";
+inline constexpr const char* kLinuxAppId = "net.local.Linclip";
 
 // ---------------------------------------------------------------- Protokoll
 // Kurzes Protokoll (Aufnahme-Neustarts, Tasten, Fehler) zum Nachsehen, wenn etwas nicht klappt.
-// Liegt im App-Datenordner (Linux: ~/.local/share/WSoftware/Clipline/clipline.log), wird bei 512 KB rotiert.
+// Liegt im App-Datenordner (Linux: ~/.local/share/Linclip/Linclip/linclip.log), wird bei 512 KB rotiert.
 void appLog(const QString& line);
 QString appLogPath();
 
 // ---------------------------------------------------------------- Globaler Hotkey
 // Eine Taste löst auch aus, wenn dabei zusätzlich Strg/Alt/Shift gedrückt ist (F9 geht auch mit Shift+F9),
-// außer diese Kombination gehört zu einer anderen Clipline-Taste. Die Liste setzt der Controller vor dem Eintragen.
+// außer diese Kombination gehört zu einer anderen Linclip-Taste. Die Liste setzt der Controller vor dem Eintragen.
 void setReservedHotkeys(const QStringList& exact);
 QList<Qt::KeyboardModifiers> tolerantModifiers(const QKeyCombination& kc);
 // Darf diese Taste allein (ohne Strg/Alt/Shift) eine Clip-Taste sein? Enter, Buchstaben usw. nicht - die

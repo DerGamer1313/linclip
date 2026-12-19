@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #include "gallery.h"
 
 #include <QCloseEvent>
@@ -217,8 +218,8 @@ GalleryWindow::GalleryWindow(Controller* ctl) : ctl_(ctl) {
     setAttribute(Qt::WA_DeleteOnClose);
     setObjectName("root");
     setAttribute(Qt::WA_StyledBackground);  // sonst malt der Stil Acryl das Hintergrundbild nicht
-    setWindowTitle("Clipline");
-    setWindowIcon(cliplineIcon());
+    setWindowTitle("Linclip");
+    setWindowIcon(linclipIcon());
     resize(1060, 700);
     setMinimumSize(640, 440);
     const Palette pal = makePalette(ctl_->config().accent, ctl_->config().dark);
@@ -231,9 +232,9 @@ GalleryWindow::GalleryWindow(Controller* ctl) : ctl_(ctl) {
     auto* head = new QHBoxLayout;
     head->setSpacing(10);
     auto* logo = new QLabel;
-    logo->setPixmap(cliplineLogo(40));
+    logo->setPixmap(linclipLogo(40));
     head->addWidget(logo);
-    auto* title = new QLabel("Clipline");
+    auto* title = new QLabel("Linclip");
     title->setObjectName("h1");
     head->addWidget(title);
     head->addSpacing(8);
@@ -407,7 +408,7 @@ void GalleryWindow::contextMenu(const QPoint& pos) {
         }
     });
     m.addAction(icon(Ic::Trash, pal.text), L("Move to trash"), this, [this, path] {
-        if (QMessageBox::question(this, "Clipline", L("Move \"%1\" to the trash?").arg(QFileInfo(path).fileName())) ==
+        if (QMessageBox::question(this, "Linclip", L("Move \"%1\" to the trash?").arg(QFileInfo(path).fileName())) ==
             QMessageBox::Yes) {
             QFile::moveToTrash(path);
             reload();

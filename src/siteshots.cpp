@@ -1,6 +1,7 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 // Bilder für die Website: rendert die echten Fenster unsichtbar (QT_QPA_PLATFORM=offscreen) in PNGs.
-// Aufruf: clipline --siteshots <ordner>   (Sprache über CLIPLINE_LANG, Standard Deutsch)
-// tools/siteshots.sh setzt zwei Bildschirme, startet das und wandelt die Bilder in WebP für mert.win/clip um.
+// Aufruf: linclip --siteshots <ordner>   (Sprache über LINCLIP_LANG, Standard Deutsch)
+// tools/siteshots.sh setzt zwei Bildschirme, startet das und wandelt die Bilder in WebP um.
 #include "siteshots.h"
 
 #include <QAbstractItemView>
@@ -31,7 +32,7 @@
 #include "setup.h"
 
 namespace {
-const char* kShownDir = "C:/Users/You/Videos/Clipline";  // Beispielpfad statt des Testordners
+const char* kShownDir = "C:/Users/You/Videos/Linclip";  // Beispielpfad statt des Testordners
 
 void pump(int ms) {
     QElapsedTimer t;
@@ -125,7 +126,7 @@ int siteShots(const QString& outDir) {
     QString log;
     auto say = [&](const QString& s) { logFile.write((s + "\n").toUtf8()); logFile.flush(); };
 
-    const QString lang = qEnvironmentVariable("CLIPLINE_LANG", "de");
+    const QString lang = qEnvironmentVariable("LINCLIP_LANG", "de");
     setLanguage(lang);
     QLocale::setDefault(QLocale(lang));  // Datum in der Clip-Liste wie auf einem Rechner in dieser Sprache
     const bool de = lang == "de";
@@ -162,8 +163,8 @@ int siteShots(const QString& outDir) {
     // windows11/gnome: Stil wie das System (windows11 sieht nur unter Windows echt aus); standard/minimal/acryl = Klassisch
     const Style styles[] = {{"windows11", false, false, "fluent"}, {"gnome", false, false, "adwaita"}, {"standard", false, false, "classic"},
                             {"minimal", true, false, "classic"}, {"acryl", false, true, "classic"}};
-    // nur bestimmte Bildsätze: CLIPLINE_STYLES=windows11,gnome (leer = alle, dann auch die Akzentfarben)
-    const QStringList only = qEnvironmentVariable("CLIPLINE_STYLES").split(',', Qt::SkipEmptyParts);
+    // nur bestimmte Bildsätze: LINCLIP_STYLES=windows11,gnome (leer = alle, dann auch die Akzentfarben)
+    const QStringList only = qEnvironmentVariable("LINCLIP_STYLES").split(',', Qt::SkipEmptyParts);
     int count = 0;
     auto save = [&](const QImage& img, const QString& name) {
         const bool ok = img.save(QDir(outDir).filePath(name + ".png"));
@@ -288,7 +289,7 @@ int lookTest(const QString& outDir) {
     const QString sheet0 = qApp->styleSheet();
     // Umstellung: wer das alte Standard-Aussehen hatte, bekommt einmalig "Automatisch"; Minimal/Acryl bleiben
     {
-        QSettings s("WSoftware", "Clipline");
+        QSettings s("Linclip", "Linclip");
         s.clear();
         s.setValue("minimal", false);
         s.setValue("acryl", false);

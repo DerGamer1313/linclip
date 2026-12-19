@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #include "look.h"
 
 #include <QAbstractSpinBox>
@@ -271,7 +272,7 @@ QToolTip { background: @panel2@; color: @text@; border: none; border-radius: 6px
 QMessageBox { background: @bg@; }
 )";
 
-// Standard: das bisherige Clipline-Aussehen mit Rahmen
+// Standard: das bisherige Linclip-Aussehen mit Rahmen
 static const char* kStandardSheet = R"(
 * { font-family: 'Segoe UI','SF Pro Text','Helvetica Neue','Ubuntu','Noto Sans',sans-serif; font-size: 13px; color: @text@; }
 QWidget#root, QDialog, QMainWindow { background: @bg@; }
@@ -525,7 +526,7 @@ static QImage softBlur(QImage img, int r) {
 static QString smokeFile(const QColor& accent, bool dark) {
     int hue = accent.hslHue() < 0 || accent.hslSaturation() < 24 ? 215 : accent.hslHue();
     if (hue >= 28 && hue <= 75) hue = 22;  // Gelb und Orange würden dunkel olivgrün, deshalb warmes Braunrot
-    const QString dir = QDir::temp().filePath("clipline-ui");
+    const QString dir = QDir::temp().filePath("linclip-ui");
     QDir().mkpath(dir);
     const QString path = QString("%1/smoke-%2%3.png").arg(dir).arg(hue).arg(dark ? "d" : "l");
     if (QFileInfo::exists(path)) return path;
@@ -549,7 +550,7 @@ static QString smokeFile(const QColor& accent, bool dark) {
 // Schalter statt Kästchen: an = Akzentfarbe mit Knopf rechts, aus = grau mit Knopf links - auf einen Blick klar.
 // Qt-Stylesheets brauchen dafür Bilddateien; die werden passend zu den Farben einmal gezeichnet (@2x für HiDPI).
 static QString toggleSheet(const Palette& p) {
-    const QString dir = QDir::temp().filePath("clipline-ui");
+    const QString dir = QDir::temp().filePath("linclip-ui");
     QDir().mkpath(dir);
     const QString key = QString("%1%2%3").arg(p.accent.name().mid(1), p.border.name().mid(1), p.panel.name().mid(1));
     auto draw = [&](bool on, bool enabled, int scale) {
@@ -681,8 +682,65 @@ protected:
 void installNoWheelChange() { qApp->installEventFilter(new NoWheelChange); }
 
 // ---------------------------------------------------------------- Logos
-// Clipline: Koralle -> Violett, weißer Rückspul-Kreis mit Aufnahmepunkt
-QPixmap cliplineLogo(int size, bool recording, bool paused) {
+// Pinguin in der Mitte des Rückspul-Kreises (Koordinaten 0..100). Beim Aufnehmen roter Punkt auf dem Bauch.
+static void drawPenguin(QPainter& p, bool recording) {
+    p.save();
+    p.translate(50, 53);
+    p.scale(1.28, 1.28);
+    p.translate(-50, -53);
+    p.setPen(Qt::NoPen);
+    // Flossen (hinter dem Körper)
+    p.setBrush(QColor("#1c1d26"));
+    for (int sx : {-1, 1}) {
+        p.save();
+        p.translate(50 + sx * 12.5, 55);
+        p.rotate(sx * 22);
+        p.drawEllipse(QRectF(-3.2, -8, 6.4, 16));
+        p.restore();
+    }
+    // Füße
+    p.setBrush(QColor("#ffb020"));
+    p.drawEllipse(QRectF(41, 66.5, 8.5, 4.5));
+    p.drawEllipse(QRectF(50.5, 66.5, 8.5, 4.5));
+    // Körper: Kopf + Rumpf
+    QPainterPath body;
+    body.setFillRule(Qt::WindingFill);
+    body.addEllipse(QPointF(50, 40.5), 10.5, 10);
+    body.addEllipse(QPointF(50, 55), 13, 14);
+    body = body.simplified();
+    QLinearGradient g(0, 30, 0, 70);
+    g.setColorAt(0, QColor("#2a2b36"));
+    g.setColorAt(1, QColor("#14151c"));
+    p.setBrush(g);
+    p.drawPath(body);
+    // Gesicht + Bauch weiß
+    QPainterPath face;
+    face.setFillRule(Qt::WindingFill);
+    face.addEllipse(QPointF(46.6, 41), 4.6, 5.2);
+    face.addEllipse(QPointF(53.4, 41), 4.6, 5.2);
+    face.addEllipse(QPointF(50, 57), 9, 11.2);
+    p.setBrush(Qt::white);
+    p.drawPath(face.simplified().intersected(body));
+    // Augen
+    p.setBrush(QColor("#14151c"));
+    p.drawEllipse(QPointF(47.2, 40.2), 1.7, 2.1);
+    p.drawEllipse(QPointF(52.8, 40.2), 1.7, 2.1);
+    // Schnabel
+    QPainterPath beak;
+    beak.moveTo(45.8, 44.6);
+    beak.quadTo(50, 42.6, 54.2, 44.6);
+    beak.quadTo(50, 49.4, 45.8, 44.6);
+    p.setBrush(QColor("#ffb020"));
+    p.drawPath(beak);
+    if (recording) {
+        p.setBrush(QColor("#ff2d55"));
+        p.drawEllipse(QPointF(50, 58), 4.6, 4.6);
+    }
+    p.restore();
+}
+
+// Linclip: Koralle -> Violett, weißer Rückspul-Kreis mit Pinguin
+QPixmap linclipLogo(int size, bool recording, bool paused) {
     QPixmap pm(size, size);
     pm.fill(Qt::transparent);
     QPainter p(&pm);
@@ -705,37 +763,31 @@ QPixmap cliplineLogo(int size, bool recording, bool paused) {
     gl.setColorAt(1, QColor(255, 255, 255, 0));
     p.setBrush(gl);
     p.drawRoundedRect(QRectF(4, 4, 92, 46), 24, 24);
-    // Rückspul-Bogen mit Pfeil
-    QPen pen(Qt::white, 8.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    // Rückspul-Bogen mit Pfeil (wie im Linclip-Logo, etwas weiter, damit der Pinguin Platz hat)
+    const double R = 31;
+    QPen pen(Qt::white, 7.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     p.setPen(pen);
     p.setBrush(Qt::NoBrush);
-    const QRectF arc(24, 24, 52, 52);
-    p.drawArc(arc, 120 * 16, 290 * 16);  // offen oben links
+    p.drawArc(QRectF(50 - R, 50 - R, 2 * R, 2 * R), 120 * 16, 290 * 16);  // offen oben links
     // Pfeilspitze am Bogenanfang (120°), zeigt im Uhrzeigersinn in die Lücke
     const double a = 120 * 3.14159265 / 180;
-    const QPointF P(50 + 26 * std::cos(a), 50 - 26 * std::sin(a));
+    const QPointF P(50 + R * std::cos(a), 50 - R * std::sin(a));
     const QPointF dir(std::sin(a), std::cos(a)), nrm(std::cos(a), -std::sin(a));
     QPainterPath head;
     head.moveTo(P + dir * 12);
-    head.lineTo(P + nrm * 10 - dir * 3);
-    head.lineTo(P - nrm * 10 - dir * 3);
+    head.lineTo(P + nrm * 9.5 - dir * 3);
+    head.lineTo(P - nrm * 9.5 - dir * 3);
     head.closeSubpath();
     p.setPen(Qt::NoPen);
     p.setBrush(Qt::white);
     p.drawPath(head);
-    // Aufnahmepunkt
-    p.setBrush(recording ? QColor("#ffffff") : QColor(255, 255, 255, 235));
-    p.drawEllipse(QPointF(50, 50), 11, 11);
-    if (recording) {
-        p.setBrush(QColor("#ff2d55"));
-        p.drawEllipse(QPointF(50, 50), 7, 7);
-    }
+    drawPenguin(p, recording);
     return pm;
 }
 
-QIcon cliplineIcon() {
+QIcon linclipIcon() {
     QIcon ic;
-    for (int s : {16, 24, 32, 48, 64, 128, 256}) ic.addPixmap(cliplineLogo(s));
+    for (int s : {16, 24, 32, 48, 64, 128, 256}) ic.addPixmap(linclipLogo(s));
     return ic;
 }
 

@@ -1,7 +1,8 @@
+# Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 # Gemeinsame Teile der Linux-Tests (wird per "source" geladen). Erwartet BIN und OUT.
-mkdir -p "$OUT/clips" "$HOME/.config/WSoftware"
-rm -f "$OUT"/clips/*.mp4 "$HOME/.local/share/WSoftware/Clipline/clipline.log"
-cat > "$HOME/.config/WSoftware/Clipline.conf" <<EOF
+mkdir -p "$OUT/clips" "$HOME/.config/Linclip"
+rm -f "$OUT"/clips/*.mp4 "$HOME/.local/share/Linclip/Linclip/linclip.log"
+cat > "$HOME/.config/Linclip/Linclip.conf" <<EOF
 [General]
 firstRunDone=true
 language=en
@@ -20,8 +21,8 @@ EOF
 FAILS=0
 # Clip-Taste F9, zweiter Clip-Knopf Shift+F10 (6 s), dritter Strg+Feststelltaste (6 s)
 new_keys_config() {
-    sed -i 's/^hotkey=.*/hotkey=F9/' "$HOME/.config/WSoftware/Clipline.conf"
-    cat >> "$HOME/.config/WSoftware/Clipline.conf" <<'EOF'
+    sed -i 's/^hotkey=.*/hotkey=F9/' "$HOME/.config/Linclip/Linclip.conf"
+    cat >> "$HOME/.config/Linclip/Linclip.conf" <<'EOF'
 
 [buttons]
 1\hotkey=Shift+F10
@@ -69,9 +70,9 @@ check() {
     fi
 }
 finish() {
-    echo "----- clipline.log"
-    cat "$HOME/.local/share/WSoftware/Clipline/clipline.log" 2>/dev/null || echo "(no log - old version)"
-    echo "----- clipline stdout/stderr"
+    echo "----- linclip.log"
+    cat "$HOME/.local/share/Linclip/Linclip/linclip.log" 2>/dev/null || echo "(no log - old version)"
+    echo "----- linclip stdout/stderr"
     tail -n 40 "$OUT/stdout.txt"
     echo "----- clips"
     ls -la "$OUT/clips"

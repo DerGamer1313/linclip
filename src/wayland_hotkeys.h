@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #pragma once
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -12,7 +13,7 @@
 
 class GlobalHotkey;
 
-// Beim Desktop-Portal als "win.mert.Clipline" anmelden. Muss vor jedem anderen Portal-Aufruf passieren,
+// Beim Desktop-Portal als "net.local.Linclip" anmelden. Muss vor jedem anderen Portal-Aufruf passieren,
 // sonst kennt das Portal die App nicht (KDE/GNOME merken sich Tasten und Freigaben dann nicht).
 // Legt vorher die Desktop-Datei an, falls keine da ist (ensureDesktopEntry) - ohne sie lehnt das Portal ab.
 void registerPortalApp();
@@ -22,17 +23,17 @@ void registerPortalApp();
 // ("Registered too late"). Alle Portal-Aufrufe und -Signale (Tasten, Bildschirmfreigabe) laufen hierüber.
 QDBusConnection portalBus();
 
-// Desktop-Datei win.mert.Clipline.desktop (+ Symbol) in ~/.local/share anlegen, wenn das System keine kennt
+// Desktop-Datei net.local.Linclip.desktop (+ Symbol) in ~/.local/share anlegen, wenn das System keine kennt
 // (.tar-Version ohne install.sh) oder ihr Programm fehlt. Ohne sie kennt das Portal die App-ID nicht: KDE legte
-// die Clip-Taste dann unter einem Zufallsnamen an, in den Systemeinstellungen tauchte Clipline nicht auf.
-// Die Datei hat die Aktion "Clip speichern" (clipline --save) - die kann man in KDE/GNOME auf eine Taste legen.
+// die Clip-Taste dann unter einem Zufallsnamen an, in den Systemeinstellungen tauchte Linclip nicht auf.
+// Die Datei hat die Aktion "Clip speichern" (linclip --save) - die kann man in KDE/GNOME auf eine Taste legen.
 void ensureDesktopEntry();
 
-// Globale Tasten unter Wayland. Ein X11-Grab sieht dort nur Tastendrücke in X11-Fenstern - Clipline bekam
+// Globale Tasten unter Wayland. Ein X11-Grab sieht dort nur Tastendrücke in X11-Fenstern - Linclip bekam
 // die Clip-Taste in Spielen und anderen Programmen nie mit ("Clippen geht unter Linux nicht").
-//  - Hyprland / Sway: Clipline trägt seine Tasten selbst ein (hyprctl / swaymsg). Die Taste startet
-//    "clipline --hotkey <Taste>", das reicht den Druck an die laufende Instanz weiter. Nach einem Neuladen der
-//    Compositor-Einstellungen sind solche Tasten weg - dann trägt Clipline sie neu ein.
+//  - Hyprland / Sway: Linclip trägt seine Tasten selbst ein (hyprctl / swaymsg). Die Taste startet
+//    "linclip --hotkey <Taste>", das reicht den Druck an die laufende Instanz weiter. Nach einem Neuladen der
+//    Compositor-Einstellungen sind solche Tasten weg - dann trägt Linclip sie neu ein.
 //  - Sonst (KDE Plasma, GNOME 48+ …): XDG-Portal "GlobalShortcuts"; beim ersten Mal fragt das System nach.
 class WaylandHotkeys : public QObject {
     Q_OBJECT
@@ -43,7 +44,7 @@ public:
     QString backendName() const;
     bool add(GlobalHotkey* hotkey, const QString& sequence, const QString& description);
     void remove(GlobalHotkey* hotkey);
-    void trigger(const QString& sequence);  // "clipline --hotkey <Taste>" (Hyprland/Sway)
+    void trigger(const QString& sequence);  // "linclip --hotkey <Taste>" (Hyprland/Sway)
     // Portal: Taste, die das System wirklich für diese Kombination nutzt (der Nutzer kann sie dort ändern); leer = unbekannt
     QString systemKey(const QString& sequence) const;
 

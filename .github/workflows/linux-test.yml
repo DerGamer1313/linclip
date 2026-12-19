@@ -1,6 +1,7 @@
+# Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 name: Linux test
 
-# Startet Clipline unter X11 (Xvfb) und Wayland (Sway ohne Bildschirm, Portal + PipeWire) und prüft
+# Startet Linclip unter X11 (Xvfb) und Wayland (Sway ohne Bildschirm, Portal + PipeWire) und prüft
 # Clip-Taste, Clips nach Neustarts der Aufnahme usw. Zum Vergleich läuft dasselbe mit der letzten Version.
 on:
   push:
@@ -39,7 +40,7 @@ jobs:
           cmake -S "$SRC" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build
       - name: Test
-        run: bash tests/linux/${{ matrix.session }}.sh build/clipline "$RUNNER_TEMP/cl"
+        run: bash tests/linux/${{ matrix.session }}.sh build/linclip "$RUNNER_TEMP/cl"
         env:
           CL_BUILD: ${{ matrix.build }}
         continue-on-error: ${{ matrix.build != 'current' }}
@@ -64,18 +65,18 @@ jobs:
           cmake --build build
       - name: Selftest (settings saved afterwards must not crash)
         run: |
-          QT_QPA_PLATFORM=offscreen build/clipline --selftest st 0 2>/dev/null
+          QT_QPA_PLATFORM=offscreen build/linclip --selftest st 0 2>/dev/null
           cat st/selftest.txt
           grep -q "settings applied twice, gallery visible" st/selftest.txt
       - name: Look test (Windows 11 / GNOME / back to classic)
         run: |
           mkdir -m 700 -p "$RUNNER_TEMP/lt-run"
-          HOME="$RUNNER_TEMP/lt-home" XDG_RUNTIME_DIR="$RUNNER_TEMP/lt-run" QT_QPA_PLATFORM=offscreen build/clipline --looktest lt 2>/dev/null || true
+          HOME="$RUNNER_TEMP/lt-home" XDG_RUNTIME_DIR="$RUNNER_TEMP/lt-run" QT_QPA_PLATFORM=offscreen build/linclip --looktest lt 2>/dev/null || true
           cat lt/looktest.txt
           grep -q "RESULT: 0 failed" lt/looktest.txt
       - name: Images
         run: |
-          sh tools/siteshots.sh build/clipline siteshots 2>&1 | grep -v 'plugin does not support'
+          sh tools/siteshots.sh build/linclip siteshots 2>&1 | grep -v 'plugin does not support'
           test "$(ls siteshots/*.webp | wc -l)" -ge 50
       - uses: actions/upload-artifact@v4
         with:
@@ -99,7 +100,7 @@ jobs:
             -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
           cmake --build build
       - name: Settings stress test
-        run: bash tests/settings.sh build/clipline "$RUNNER_TEMP/st"
+        run: bash tests/settings.sh build/linclip "$RUNNER_TEMP/st"
 
   kde:
     # Arch + KDE Plasma 6 (KWin ohne Bildschirm): Taste über das KDE-Portal, nach zwei Starts der alten Version
@@ -129,4 +130,4 @@ jobs:
         run: |
           useradd -m tester
           chmod -R a+rX "$GITHUB_WORKSPACE"
-          su tester -c "bash '$GITHUB_WORKSPACE/tests/linux/kde.sh' '$GITHUB_WORKSPACE/build/clipline' '$GITHUB_WORKSPACE/build-old/clipline' /tmp/kde"
+          su tester -c "bash '$GITHUB_WORKSPACE/tests/linux/kde.sh' '$GITHUB_WORKSPACE/build/linclip' '$GITHUB_WORKSPACE/build-old/linclip' /tmp/kde"

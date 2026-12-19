@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #pragma once
 #include <QList>
 #include <QSize>
@@ -14,7 +15,7 @@ struct ClipButton {
     QString monitor;  // Bildschirm-ID, leer = Hauptbildschirm
 };
 
-// Alle Einstellungen von Clipline, gespeichert per QSettings("WSoftware", "Clipline").
+// Alle Einstellungen von Linclip, gespeichert per QSettings("Linclip", "Linclip").
 struct Config {
     QString clipsDir;
     int clipSeconds = 60;
@@ -36,11 +37,10 @@ struct Config {
     bool acryl = false;       // Stil Acryl (hat Vorrang vor Minimal)
     bool dark = true;
     bool autostart = true;
-    bool updateNotify = true; // Benachrichtigung, wenn ein Update bereitsteht
     bool sound = true;
     QString language;         // "", "en", "de"
     QString waylandToken;     // Linux/Wayland: gemerkte Bildschirmfreigabe (kein Portal-Dialog bei jedem Start)
-    bool systemKey = false;   // Linux/Wayland: Taste liegt als Befehl "clipline --save" in den Systemeinstellungen
+    bool systemKey = false;   // Linux/Wayland: Taste liegt als Befehl "linclip --save" in den Systemeinstellungen
     bool firstRunDone = false;
     QList<ClipButton> extraButtons;  // Clip-Knopf 2, 3, …
 

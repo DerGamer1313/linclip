@@ -1,0 +1,27 @@
+Linclip
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Linclip is a modified version (fork) of Clipline, https://github.com/erqf1/clipline,
+licensed under the Apache License, Version 2.0. The Clipline code this fork starts from is
+Clipline 1.10.1 (commit 669ea79). "Clipline" is the name of the original project; Linclip is
+not affiliated with or endorsed by it.
+
+Changes made for Linclip (2026), marked with a "Modified for Linclip" notice in each changed file:
+  - Renamed to Linclip (program, app ID net.local.Linclip, settings and log locations, texts in
+    all languages, packages); settings from Clipline are taken over once on first start.
+  - New logo: a penguin inside the rewind circle of the Clipline logo (src/look.cpp,
+    tools_make_icon.py, assets/icon.*).
+  - Built-in updater removed (src/updater.cpp, src/updater.h and all uses).
+  - Recording works with ffmpeg 9 and adapts itself when a newer ffmpeg rejects an optional
+    option or sound filter (src/recorder.cpp, src/recorder.h).
+  - Frame rates 75, 90, 100 fps and the monitor's own refresh rate selectable (src/setup.cpp).
+  - KDE/Wayland: clip keys are released while the settings are open, old shortcut entries are
+    removed before new ones are bound (src/wayland_hotkeys.cpp).
+  - Headless self-test after system updates (tools/selftest.sh).
+  - Third-party license texts added to all release packages (licenses/).
+
+Third-party components (details and licenses in licenses/THIRD-PARTY.md):
+  - RNNoise, BSD 3-Clause License, third_party/rnnoise (built into the program).
+  - Quality preview photos from Wikimedia Commons, public domain / CC0 (see README.md).
+  - Windows and macOS packages also bundle FFmpeg (GPL) and Qt (LGPLv3); Linux packages use
+    the system's FFmpeg and Qt.

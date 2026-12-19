@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 // Windows: Bildschirme (DXGI), Hotkey (RegisterHotKey), Autostart (Run-Key), Systemton (WASAPI-Loopback)
 #include <QAbstractNativeEventFilter>
 #include <QCoreApplication>
@@ -162,9 +163,9 @@ bool setAutostart(bool on) {
     QSettings run("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", QSettings::NativeFormat);
     if (on) {
         const QString exe = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
-        run.setValue("Clipline", QString("\"%1\" --background").arg(exe));
+        run.setValue("Linclip", QString("\"%1\" --background").arg(exe));
     } else {
-        run.remove("Clipline");
+        run.remove("Linclip");
     }
     run.sync();
     return run.status() == QSettings::NoError;
@@ -623,7 +624,7 @@ bool SystemAudioPipe::prepare(bool systemSound, const QString& mic, const MicTun
     d->mic = haveMic ? mic : QString();
     setTuning(tuning);
     if (!haveSys && !haveMic) return false;
-    d->name = QString("\\\\.\\pipe\\clipline_audio_%1").arg(QUuid::createUuid().toString(QUuid::Id128));
+    d->name = QString("\\\\.\\pipe\\linclip_audio_%1").arg(QUuid::createUuid().toString(QUuid::Id128));
     return true;
 }
 

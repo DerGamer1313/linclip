@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #include "controller.h"
 
 #include <QApplication>
@@ -25,28 +26,28 @@ static bool waylandSession() { return false; }
 #endif
 
 // Befehl, den man im System auf eine Taste legt - mit vollem Pfad: Bei der .tar-Version (und oft auch bei
-// ~/.local/bin) kennt der Desktop "clipline" allein nicht, dann tat die Taste in KDE einfach nichts.
+// ~/.local/bin) kennt der Desktop "linclip" allein nicht, dann tat die Taste in KDE einfach nichts.
 QString saveCommandText() {
 #if defined(Q_OS_LINUX)
     QString exe = qEnvironmentVariable("APPIMAGE");
     if (exe.isEmpty()) exe = QCoreApplication::applicationFilePath();
-    if (exe == "/usr/bin/clipline") return "clipline --save";
+    if (exe == "/usr/bin/linclip") return "linclip --save";
     static const QRegularExpression plain("^[A-Za-z0-9_./-]+$");
     if (!plain.match(exe).hasMatch()) exe = "'" + exe.replace("'", "'\\''") + "'";
     return exe + " --save";
 #else
-    return "clipline --save";
+    return "linclip --save";
 #endif
 }
 
 QString serverName() {
     QString user = qEnvironmentVariable("USERNAME", qEnvironmentVariable("USER", "user"));
-    return "clipline-" + user.remove(QRegularExpression("[^A-Za-z0-9_-]"));
+    return "linclip-" + user.remove(QRegularExpression("[^A-Za-z0-9_-]"));
 }
 
 Controller::Controller(const Config& cfg, QObject* parent) : QObject(parent), cfg_(cfg) {
     tray_.setContextMenu(&menu_);
-    auto* open = menu_.addAction(L("Open Clipline"), this, &Controller::showGallery);
+    auto* open = menu_.addAction(L("Open Linclip"), this, &Controller::showGallery);
     QFont f = open->font();
     f.setBold(true);
     open->setFont(f);
@@ -57,15 +58,12 @@ Controller::Controller(const Config& cfg, QObject* parent) : QObject(parent), cf
     menu_.addSeparator();
     menu_.addAction(L("Open folder"), this, [this] { revealInFolder(cfg_.clipsDir); });
     menu_.addAction(L("Settings"), this, &Controller::openSettings);
-    actUpdate_ = menu_.addAction(QString(), this, [this] { if (updater_) updater_->promptPending(); });
-    actUpdate_->setVisible(false);
-    menu_.addAction(L("Check for updates"), this, [this] { if (updater_) updater_->check(true); });
 #if defined(Q_OS_LINUX)
     // Wayland: Befehl für eine Taste in den Systemeinstellungen (KDE: Kurzbefehle -> Befehl hinzufügen)
     if (WaylandHotkeys::isWayland())
         menu_.addAction(L("Copy command for a system shortcut"), this, [this] {
             QGuiApplication::clipboard()->setText(saveCommandText());
-            notify("Clipline", L("Copied: %1").arg(saveCommandText()), QSystemTrayIcon::Information, 6000);
+            notify("Linclip", L("Copied: %1").arg(saveCommandText()), QSystemTrayIcon::Information, 6000);
         });
 #endif
     menu_.addSeparator();
@@ -73,44 +71,9 @@ Controller::Controller(const Config& cfg, QObject* parent) : QObject(parent), cf
     connect(&tray_, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
         if (r == QSystemTrayIcon::Trigger || r == QSystemTrayIcon::DoubleClick) showGallery();
     });
-    connect(&tray_, &QSystemTrayIcon::messageClicked, this, [this] {
-        if (updateNote_ && updater_) { updateNote_ = false; updater_->promptPending(); }
-        else showGallery();
-    });
+    connect(&tray_, &QSystemTrayIcon::messageClicked, this, &Controller::showGallery);
 
-    // Updates: nach dem Start und dann täglich still prüfen; fragt nur bei neuer, nicht ignorierter Version
-    if (!quiet) {
-        Updater::Options uo;
-        uo.repo = "erqf1/clipline";
-        uo.appName = "Clipline";
-        uo.version = APP_VERSION;
-        uo.innoAppId = "4F2C9A61-7D3B-4E8A-A5C2-9B1E6D0F3A77";  // packaging/windows/clipline.iss
-        uo.parent = [this]() -> QWidget* { return gallery_; };
-        uo.texts = [] {
-            return UpdaterTexts{L("Update available"),
-                                L("%1 %2 is available (you have %3). Update now? The app restarts afterwards."),
-                                L("Update now"), L("Ignore this update"), L("Later"), L("Downloading update…"),
-                                L("The update couldn't be installed automatically. The download page opens instead."),
-                                L("You're using the latest version."), L("Cancel")};
-        };
-        uo.quit = [this] { quit(); };
-        // Automatisch gefunden: nie per Dialog mitten ins Spiel fragen. Nur Tray-Eintrag und (einmal je Version,
-        // abschaltbar) eine Benachrichtigung; gefragt wird erst, wenn man darauf klickt.
-        uo.onAvailable = [this](const QString& ver) {
-            if (actUpdate_) {
-                actUpdate_->setText(L("Install update %1").arg(ver));
-                actUpdate_->setVisible(true);
-            }
-            QSettings st;
-            if (!cfg_.updateNotify || st.value("update/notified").toString() == ver) return;
-            st.setValue("update/notified", ver);
-            notify(L("Update available"), L("Clipline %1 is ready. Click here or use \“Install update\” in the tray menu.").arg(ver),
-                   QSystemTrayIcon::Information, 8000);
-            updateNote_ = true;
-        };
-        updater_ = new Updater(uo, this);
-        updater_->startAutoCheck(15000);
-    }
+    // Kein Updater: Linclip ersetzt sich nie selbst (ein Upstream-Update würde lokale Reparaturen überschreiben)
 
     connect(&hotkey_, &GlobalHotkey::activated, this, &Controller::saveClip);
 #if defined(Q_OS_LINUX)
@@ -173,7 +136,7 @@ void Controller::syncRecorders() {
     const bool muted = micMuted();
     // recs_ hat während des Umbaus nie leere Einträge: Beim Neustart einer Aufnahme (andere Auflösung, Bildrate, Ton …)
     // meldet sie sofort "Status geändert", und refreshTray()/recording()/micMuted() gehen alle Aufnahmen durch. Früher
-    // waren die Aufnahmen da schon per std::move aus recs_ genommen - Nullzeiger, Clipline stürzte beim Speichern ab.
+    // waren die Aufnahmen da schon per std::move aus recs_ genommen - Nullzeiger, Linclip stürzte beim Speichern ab.
     // 1. Nicht mehr gebrauchte Aufnahmen erst aus der Liste nehmen, dann beenden
     std::vector<std::unique_ptr<Recorder>> gone;
     for (auto it = recs_.begin(); it != recs_.end();) {
@@ -199,7 +162,7 @@ void Controller::syncRecorders() {
             cfg_.waylandToken = token;
             if (!quiet) cfg_.save();
         });
-        connect(r, &Recorder::warning, this, [this](const QString& w) { notify("Clipline", w, QSystemTrayIcon::Warning, 6000); });
+        connect(r, &Recorder::warning, this, [this](const QString& w) { notify("Linclip", w, QSystemTrayIcon::Warning, 6000); });
         // Ton erst, wenn der Clip geprüft ist: hell nur für einen vollständigen Clip, sonst der tiefe Fehlerton
         // (Hinweise blendet Windows im Spiel oft aus)
         connect(r, &Recorder::clipSaved, this, [this](const QString& path, bool ok, const QString& err) {
@@ -215,7 +178,7 @@ void Controller::syncRecorders() {
                 emit clipDone(path, true);
             } else {
                 emit clipDone(QString(), false);
-                notify("Clipline", err.isEmpty() ? L("Could not save the clip.") : err.left(300), QSystemTrayIcon::Warning, 5000);
+                notify("Linclip", err.isEmpty() ? L("Could not save the clip.") : err.left(300), QSystemTrayIcon::Warning, 5000);
             }
         });
         fresh.push_back(rec.get());
@@ -260,7 +223,7 @@ void Controller::command(const QByteArray& cmd) {
     }
 #endif
     if (cmd == "save") saveClip();
-    else if (cmd.startsWith("save:")) saveClipButton(cmd.mid(5).toInt() - 1);  // "clipline --save 2"
+    else if (cmd.startsWith("save:")) saveClipButton(cmd.mid(5).toInt() - 1);  // "linclip --save 2"
 #if defined(Q_OS_LINUX)
     else if (cmd.startsWith("hotkey:")) WaylandHotkeys::instance().trigger(QString::fromUtf8(cmd.mid(7)));  // Hyprland/Sway
 #endif
@@ -272,7 +235,7 @@ void Controller::applyConfig(const Config& c, bool first) {
     const bool autostartChanged = first || c.autostart != cfg_.autostart;
     const bool keyChanged = !first && c.hotkey != cfg_.hotkey;
     cfg_ = c;
-    if (keyChanged) cfg_.systemKey = false;  // neue Taste in Clipline gewählt: wieder selbst anmelden
+    if (keyChanged) cfg_.systemKey = false;  // neue Taste in Linclip gewählt: wieder selbst anmelden
     if (!quiet) cfg_.save();
     setLanguage(cfg_.language);
     applyLook(cfg_);
@@ -319,7 +282,7 @@ void Controller::registerHotkey() {
     muteHotkey_.setDescription(L("Mute microphone"));
     if (!cfg_.muteHotkey.isEmpty() && !cfg_.mic.isEmpty() && !muteHotkey_.set(cfg_.muteHotkey)) {
         const QString key = QKeySequence(cfg_.muteHotkey).toString(QKeySequence::NativeText);
-        notify("Clipline", L("The hotkey %1 is already used by another program. Choose a different one in the settings.").arg(key),
+        notify("Linclip", L("The hotkey %1 is already used by another program. Choose a different one in the settings.").arg(key),
                QSystemTrayIcon::Warning, 8000);
     }
     hotkeyOk_ = hotkey_.set(cfg_.hotkey);
@@ -328,7 +291,7 @@ void Controller::registerHotkey() {
         const QString key = QKeySequence(cfg_.hotkey).toString(QKeySequence::NativeText);
         hotkeyHint(GlobalHotkey::supported()
                        ? L("The hotkey %1 is already used by another program. Choose a different one in the settings.").arg(key)
-                       : L("Global hotkeys are not available here. Bind the command \"clipline --save\" to a key in your system settings."));
+                       : L("Global hotkeys are not available here. Bind the command \"linclip --save\" to a key in your system settings."));
     }
     // Weitere Clip-Knöpfe: je eine eigene Taste
     for (int i = 0; i < cfg_.extraButtons.size(); ++i) {
@@ -338,7 +301,7 @@ void Controller::registerHotkey() {
         key->setDescription(L("Save clip %1").arg(i + 2));
         connect(key.get(), &GlobalHotkey::activated, this, [this, i] { saveClipButton(i + 1); });
         if (!key->set(b.hotkey) && GlobalHotkey::supported()) {
-            notify("Clipline", L("The hotkey %1 is already used by another program. Choose a different one in the settings.")
+            notify("Linclip", L("The hotkey %1 is already used by another program. Choose a different one in the settings.")
                                    .arg(QKeySequence(b.hotkey).toString(QKeySequence::NativeText)),
                    QSystemTrayIcon::Warning, 8000);
         }
@@ -350,10 +313,10 @@ void Controller::refreshTray() {
     const bool rec = recording();
     bool running = !recs_.empty();
     for (const auto& [mon, r] : recs_) running = running && r->running();
-    tray_.setIcon(QIcon(cliplineLogo(64, rec && running, !rec)));
+    tray_.setIcon(QIcon(linclipLogo(64, rec && running, !rec)));
     const QString key = keyText(cfg_.hotkey);
-    tray_.setToolTip((rec ? QString("Clipline – %1 · %2 = %3").arg(L("Recording"), key, L("last %1").arg(fmtDuration(cfg_.clipSeconds)))
-                          : QString("Clipline – %1").arg(L("Paused"))) +
+    tray_.setToolTip((rec ? QString("Linclip – %1 · %2 = %3").arg(L("Recording"), key, L("last %1").arg(fmtDuration(cfg_.clipSeconds)))
+                          : QString("Linclip – %1").arg(L("Paused"))) +
                      (micMuted() ? " · " + L("Microphone muted") : QString()));
     actPause_->setText(rec ? L("Pause recording") : L("Resume recording"));
     actMute_->setVisible(!cfg_.mic.isEmpty());
@@ -394,8 +357,8 @@ void Controller::showGallery() {
 void Controller::galleryClosed() {
     if (!toldBackground_) {
         toldBackground_ = true;
-        notify("Clipline",
-                          L("Clipline is still running in the background. Press %1 to save a clip.")
+        notify("Linclip",
+                          L("Linclip is still running in the background. Press %1 to save a clip.")
                               .arg(keyText(cfg_.hotkey)),
                           QSystemTrayIcon::Information, 4000);
     }
@@ -425,7 +388,7 @@ void Controller::saveClipButton(int i) {
                .arg(rec->bufferedSeconds(), 0, 'f', 1).arg(rec->avGap(), 0, 'f', 2));
     if (!rec->wanted()) {
         if (cfg_.sound) playErrorSound();
-        notify("Clipline", L("Recording is paused – no clip was saved."), QSystemTrayIcon::Warning, 5000);
+        notify("Linclip", L("Recording is paused – no clip was saved."), QSystemTrayIcon::Warning, 5000);
         return;
     }
     rec->saveClip(buttons[i]);
@@ -471,7 +434,7 @@ void Controller::quit() {
 
 // Hinweis zur Clip-Taste: mit dem echten Befehl (voller Pfad) und nur einmal - nicht bei jedem Start erneut
 void Controller::hotkeyHint(const QString& text) {
-    const QString msg = QString(text).replace("clipline --save", saveCommandText());
+    const QString msg = QString(text).replace("linclip --save", saveCommandText());
     QSettings s;
     const QString seen = cfg_.hotkey + "|" + msg;
     if (s.value("hotkeyHint").toString() == seen) {
@@ -479,12 +442,11 @@ void Controller::hotkeyHint(const QString& text) {
         return;
     }
     s.setValue("hotkeyHint", seen);
-    notify("Clipline", msg, QSystemTrayIcon::Warning, 12000);
+    notify("Linclip", msg, QSystemTrayIcon::Warning, 12000);
 }
 
 void Controller::notify(const QString& title, const QString& text, QSystemTrayIcon::MessageIcon icon, int ms) {
     if (quiet) return;
-    updateNote_ = false;  // ein Klick auf diese Meldung öffnet die Galerie, nicht das Update
     if (icon == QSystemTrayIcon::Warning) appLog(QString("notice: %1: %2").arg(title, text).simplified());
     // Linux: über den Benachrichtigungsdienst - viele Wayland-Desktops (Hyprland, GNOME) haben kein Tray
     if (desktopNotify(title, text, ms, icon == QSystemTrayIcon::Warning)) return;

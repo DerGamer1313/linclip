@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #include "config.h"
 #include "platform.h"
 
@@ -10,11 +11,11 @@
 QString defaultClipsDir() {
     QString base = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
     if (base.isEmpty()) base = QDir::homePath();
-    return QDir(base).filePath("Clipline");
+    return QDir(base).filePath("Linclip");
 }
 
 Config Config::load() {
-    QSettings s("WSoftware", "Clipline");
+    QSettings s("Linclip", "Linclip");
     Config c;
     c.clipsDir = s.value("clipsDir", defaultClipsDir()).toString();
     c.clipSeconds = s.value("clipSeconds", c.clipSeconds).toInt();
@@ -39,7 +40,6 @@ Config Config::load() {
     c.look = s.contains("look") ? s.value("look").toString() : (c.minimal || c.acryl ? "classic" : "auto");
     if (c.look != "auto" && c.look != "fluent" && c.look != "adwaita" && c.look != "classic") c.look = "auto";
     c.autostart = s.value("autostart", c.autostart).toBool();
-    c.updateNotify = s.value("updateNotify", c.updateNotify).toBool();
     c.sound = s.value("sound", c.sound).toBool();
     c.language = s.value("language", c.language).toString();
     c.waylandToken = s.value("waylandToken").toString();
@@ -113,7 +113,7 @@ Config Config::recordingConfig(const QString& mon) const {
 }
 
 void Config::save() const {
-    QSettings s("WSoftware", "Clipline");
+    QSettings s("Linclip", "Linclip");
     s.setValue("clipsDir", clipsDir);
     s.setValue("clipSeconds", clipSeconds);
     s.setValue("monitor", monitor);
@@ -135,7 +135,6 @@ void Config::save() const {
     s.setValue("acryl", acryl);
     s.setValue("look", look);
     s.setValue("autostart", autostart);
-    s.setValue("updateNotify", updateNotify);
     s.setValue("sound", sound);
     s.setValue("language", language);
     s.setValue("waylandToken", waylandToken);

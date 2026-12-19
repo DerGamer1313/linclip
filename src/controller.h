@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #pragma once
 #include <QAction>
 #include <QLocalServer>
@@ -9,7 +10,6 @@
 #include "config.h"
 #include "platform.h"
 #include "recorder.h"
-#include "updater.h"
 
 class GalleryWindow;
 
@@ -42,9 +42,6 @@ public slots:
     void quit();
 
 private:
-    Updater* updater_ = nullptr;
-    QAction* actUpdate_ = nullptr;  // "Update X installieren" im Tray-Menü (nur sichtbar, wenn eins bereitsteht)
-    bool updateNote_ = false;       // letzte Benachrichtigung war der Update-Hinweis (Klick darauf = Update anbieten)
     void applyConfig(const Config& c, bool first);
     void registerHotkey();
     void refreshTray();
@@ -75,4 +72,4 @@ private:
 };
 
 QString serverName();
-QString saveCommandText();  // "clipline --save" mit vollem Pfad (Linux)
+QString saveCommandText();  // "linclip --save" mit vollem Pfad (Linux)

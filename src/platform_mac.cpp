@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 // macOS: Bildschirme (avfoundation), Hotkey (Carbon RegisterEventHotKey), Autostart (LaunchAgent)
 #include <QCoreApplication>
 #include <QDir>
@@ -46,7 +47,7 @@ QList<Monitor> listMonitors() {
 
 // ---------------------------------------------------------------- Autostart (LaunchAgent)
 bool setAutostart(bool on) {
-    const QString path = QDir::homePath() + "/Library/LaunchAgents/io.github.clipline.plist";
+    const QString path = QDir::homePath() + "/Library/LaunchAgents/io.github.linclip.plist";
     if (!on) return QFile::remove(path) || !QFile::exists(path);
     QDir().mkpath(QDir::homePath() + "/Library/LaunchAgents");
     QFile f(path);
@@ -56,7 +57,7 @@ bool setAutostart(bool on) {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>Label</key><string>io.github.clipline</string>
+    <key>Label</key><string>io.github.linclip</string>
     <key>ProgramArguments</key><array><string>%1</string><string>--background</string></array>
     <key>RunAtLoad</key><true/>
     <key>ProcessType</key><string>Interactive</string>
@@ -129,13 +130,13 @@ GlobalHotkey::GlobalHotkey(QObject* parent) : QObject(parent), d(new Impl) {
     // Lebt so lange wie der Hotkey (wird im Destruktor mit dem Handler entfernt)
     auto* pair = new std::pair<GlobalHotkey*, UInt32>(this, d->uid);
     InstallApplicationEventHandler(&hotkeyHandler, 1, &spec, pair, &d->handler);
-    setProperty("_clipline_pair", QVariant::fromValue(static_cast<void*>(pair)));
+    setProperty("_linclip_pair", QVariant::fromValue(static_cast<void*>(pair)));
 }
 
 GlobalHotkey::~GlobalHotkey() {
     clear();
     if (d->handler) RemoveEventHandler(d->handler);
-    delete static_cast<std::pair<GlobalHotkey*, UInt32>*>(property("_clipline_pair").value<void*>());
+    delete static_cast<std::pair<GlobalHotkey*, UInt32>*>(property("_linclip_pair").value<void*>());
 }
 
 bool GlobalHotkey::supported() { return true; }

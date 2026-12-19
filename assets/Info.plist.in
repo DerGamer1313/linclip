@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes. -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -16,7 +17,7 @@
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <!-- Läuft in der Menüleiste, ohne Dock-Symbol -->
     <key>LSUIElement</key><true/>
-    <key>NSMicrophoneUsageDescription</key><string>Clipline can record your microphone together with your screen.</string>
-    <key>NSScreenCaptureUsageDescription</key><string>Clipline records your screen in the background so you can save the last moments as a clip.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Linclip can record your microphone together with your screen.</string>
+    <key>NSScreenCaptureUsageDescription</key><string>Linclip records your screen in the background so you can save the last moments as a clip.</string>
 </dict>
 </plist>

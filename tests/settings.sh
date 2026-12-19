@@ -1,13 +1,14 @@
 #!/bin/bash
-# Einstellungen-Stresstest unter X11 (Xvfb) mit zwei Bildschirmen: Clipline läuft mit echter Aufnahme, öffnet die
-# Einstellungen immer wieder, ändert zufällig alles Mögliche und speichert oder bricht ab (clipline --settingstest).
-# Aufruf: settings.sh <clipline-programm> <arbeitsordner>
+# Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
+# Einstellungen-Stresstest unter X11 (Xvfb) mit zwei Bildschirmen: Linclip läuft mit echter Aufnahme, öffnet die
+# Einstellungen immer wieder, ändert zufällig alles Mögliche und speichert oder bricht ab (linclip --settingstest).
+# Aufruf: settings.sh <linclip-programm> <arbeitsordner>
 set -u
 BIN="$(realpath "$1")"
 OUT="$2"
 mkdir -p "$OUT"
 export HOME="$OUT/home" XDG_RUNTIME_DIR="$OUT/xdg" XDG_SESSION_TYPE=x11 DISPLAY=:98
-mkdir -p "$HOME/.config/WSoftware" && mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+mkdir -p "$HOME/.config/Linclip" && mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 Xvfb :98 -screen 0 1920x1080x24 > "$OUT/xvfb.log" 2>&1 &
 sleep 2
 cat > "$OUT/screens.json" <<'JSON'
@@ -18,8 +19,8 @@ cat > "$OUT/screens.json" <<'JSON'
 JSON
 FAILS=0
 for seed in 1 2; do
-  rm -rf "$HOME/.config/WSoftware/Clipline.conf" "$OUT/run$seed"
-  printf '[General]\nfirstRunDone=true\nlanguage=en\nclipsDir=%s\nautostart=false\nsound=false\n' "$OUT/clips" > "$HOME/.config/WSoftware/Clipline.conf"
+  rm -rf "$HOME/.config/Linclip/Linclip.conf" "$OUT/run$seed"
+  printf '[General]\nfirstRunDone=true\nlanguage=en\nclipsDir=%s\nautostart=false\nsound=false\n' "$OUT/clips" > "$HOME/.config/Linclip/Linclip.conf"
   QT_QPA_PLATFORM="offscreen:configfile=$OUT/screens.json" ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
     timeout 600 "$BIN" --settingstest "$OUT/run$seed" 20 "$seed" > "$OUT/run$seed.out" 2>&1
   rc=$?

@@ -1,6 +1,7 @@
 #!/bin/bash
+# Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 # Linux/X11: Clip-Taste per xdotool - normal, während ein anderes Programm die Tastatur festhält
-# (wie ein Vollbild-Spiel) und mehrmals hintereinander. Aufruf: x11.sh <clipline-programm> <arbeitsordner>
+# (wie ein Vollbild-Spiel) und mehrmals hintereinander. Aufruf: x11.sh <linclip-programm> <arbeitsordner>
 set -u
 BIN="$(realpath "$1")"
 OUT="$2"
@@ -35,10 +36,10 @@ for n in 3 4 5 6 7; do
     check "clip $n in a row" "$n" 5
 done
 
-# Clip-Taste ändern (Strg+Alt+S -> Strg+Alt+D) und Clipline neu starten: die neue Taste geht, die alte nicht mehr
+# Clip-Taste ändern (Strg+Alt+S -> Strg+Alt+D) und Linclip neu starten: die neue Taste geht, die alte nicht mehr
 pkill -f -- "$BIN --background"
 sleep 1
-sed -i 's/^hotkey=.*/hotkey=Ctrl+Alt+D/' "$HOME/.config/WSoftware/Clipline.conf"
+sed -i 's/^hotkey=.*/hotkey=Ctrl+Alt+D/' "$HOME/.config/Linclip/Linclip.conf"
 QT_QPA_PLATFORM=offscreen dbus-run-session -- "$BIN" --background >> "$OUT/stdout.txt" 2>&1 &
 sleep 15
 xdotool keydown ctrl alt d; sleep 0.15; xdotool keyup d alt ctrl
@@ -78,9 +79,9 @@ if [ "${CL_BUILD:-current}" = current ]; then
     xdotool key F10
     sleep 6
     if [ "$(count)" -gt "$before" ]; then echo "FAIL F10 alone saves a clip"; FAILS=$((FAILS + 1)); else echo "PASS F10 alone does nothing"; fi
-    # Wie die .tar-Version ohne install.sh: Clipline legt seine Desktop-Datei selbst an (sonst kennt das Portal die
+    # Wie die .tar-Version ohne install.sh: Linclip legt seine Desktop-Datei selbst an (sonst kennt das Portal die
     # App nicht), mit der Aktion "Clip speichern" für die Kurzbefehle des Systems
-    DESK="$HOME/.local/share/applications/win.mert.Clipline.desktop"
+    DESK="$HOME/.local/share/applications/net.local.Linclip.desktop"
     if grep -qxF "Exec=$BIN" "$DESK" 2>/dev/null && grep -qxF "Exec=$BIN --save" "$DESK"; then echo "PASS desktop file with save action created"
     else echo "FAIL desktop file missing or wrong"; cat "$DESK" 2>/dev/null; FAILS=$((FAILS + 1)); fi
 fi

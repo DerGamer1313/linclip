@@ -1,0 +1,17 @@
+# Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
+[Desktop Entry]
+Type=Application
+Name=Linclip
+GenericName=Screen Clipper
+Comment=Save the last moments of your screen with one key
+Exec=linclip
+Icon=linclip
+Terminal=false
+Categories=AudioVideo;Video;Recorder;
+Keywords=clip;record;replay;screen;game;
+Actions=save;
+
+[Desktop Action save]
+Name=Save clip
+Name[de]=Clip speichern
+Exec=linclip --save

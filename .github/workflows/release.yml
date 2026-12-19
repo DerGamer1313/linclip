@@ -1,3 +1,4 @@
+# Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 name: Release
 
 on:
@@ -40,21 +41,26 @@ jobs:
         run: |
           pip install imageio-ffmpeg
           $ff = python -c "import imageio_ffmpeg as i;print(i.get_ffmpeg_exe())"
-          New-Item -ItemType Directory -Path dist/Clipline | Out-Null
-          windeployqt --no-translations --no-system-d3d-compiler --no-opengl-sw --dir dist/Clipline build/Clipline.exe
-          Copy-Item build/Clipline.exe dist/Clipline/
-          Copy-Item $ff dist/Clipline/ffmpeg.exe
-          Copy-Item LICENSE, README.md dist/Clipline/
-          Compress-Archive -Path dist/Clipline -DestinationPath Clipline-windows-x64.zip
+          New-Item -ItemType Directory -Path dist/Linclip | Out-Null
+          windeployqt --no-translations --no-system-d3d-compiler --no-opengl-sw --dir dist/Linclip build/Linclip.exe
+          Copy-Item build/Linclip.exe dist/Linclip/
+          Copy-Item $ff dist/Linclip/ffmpeg.exe
+          Copy-Item LICENSE, NOTICE, README.md dist/Linclip/
+          # Fremdlizenzen: RNNoise (eingebaut), FFmpeg (GPL) und Qt (LGPLv3) liegen bei - mit genauer Version
+          New-Item -ItemType Directory -Path dist/Linclip/licenses | Out-Null
+          Copy-Item licenses/* dist/Linclip/licenses/
+          & $ff -hide_banner -version | Out-File -Encoding utf8 dist/Linclip/licenses/FFMPEG-VERSION.txt
+          "Qt $env:QT_VERSION" | Out-File -Encoding utf8 dist/Linclip/licenses/QT-VERSION.txt
+          Compress-Archive -Path dist/Linclip -DestinationPath Linclip-windows-x64.zip
       - name: Selftest (record a clip, save settings afterwards)
         shell: pwsh
         run: |
           # Echte Aufnahme auf dem Runner (Desktop Duplication oder GDI als Ausweichweg) und danach zweimal
           # Einstellungen speichern - das stürzte bis 1.9.3 jedes Mal ab
           $d = Join-Path $env:RUNNER_TEMP 'selftest'
-          $p = Start-Process -Wait -PassThru -FilePath (Resolve-Path dist/Clipline/Clipline.exe) -ArgumentList '--selftest', $d, '40'
+          $p = Start-Process -Wait -PassThru -FilePath (Resolve-Path dist/Linclip/Linclip.exe) -ArgumentList '--selftest', $d, '40'
           Get-Content (Join-Path $d 'selftest.txt')
-          $log = Join-Path $env:LOCALAPPDATA 'WSoftware\Clipline\clipline.log'
+          $log = Join-Path $env:LOCALAPPDATA 'Linclip\Linclip\linclip.log'
           if (Test-Path $log) { Get-Content $log -Tail 25 }
           $t = Get-Content (Join-Path $d 'selftest.txt') -Raw
           if ($t -notmatch 'settings applied twice, gallery visible') { throw 'saving the settings crashed' }
@@ -63,27 +69,27 @@ jobs:
         shell: pwsh
         run: |
           $d = Join-Path $env:RUNNER_TEMP 'settingstest'
-          $p = Start-Process -Wait -PassThru -FilePath (Resolve-Path dist/Clipline/Clipline.exe) -ArgumentList '--settingstest', $d, '20', '7'
+          $p = Start-Process -Wait -PassThru -FilePath (Resolve-Path dist/Linclip/Linclip.exe) -ArgumentList '--settingstest', $d, '20', '7'
           $t = Get-Content (Join-Path $d 'settingstest.txt') -Raw
           Get-Content (Join-Path $d 'settingstest.txt') -Tail 15
-          $log = Join-Path $env:LOCALAPPDATA 'WSoftware\Clipline\clipline.log'
+          $log = Join-Path $env:LOCALAPPDATA 'Linclip\Linclip\linclip.log'
           if (Test-Path $log) { Get-Content $log -Tail 15 }
-          if ($p.ExitCode -ne 0 -or $t -notmatch 'settingstest finished') { throw "Clipline crashed while saving settings (exit $($p.ExitCode))" }
+          if ($p.ExitCode -ne 0 -or $t -notmatch 'settingstest finished') { throw "Linclip crashed while saving settings (exit $($p.ExitCode))" }
           if ($t -match 'GONE') { throw 'clip list vanished after saving the settings' }
       - name: Installer
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
           $ver = if ($env:CL_TAG) { $env:CL_TAG.TrimStart('v') } else { '0.0.0' }
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$ver" packaging/windows/clipline.iss
-          Move-Item dist/Clipline-windows-x64-setup.exe .
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$ver" packaging/windows/linclip.iss
+          Move-Item dist/Linclip-windows-x64-setup.exe .
       - name: Installer test (desktop shortcut only on first install)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $setup = (Resolve-Path Clipline-windows-x64-setup.exe).Path
+          $setup = (Resolve-Path Linclip-windows-x64-setup.exe).Path
           $dir = Join-Path $env:RUNNER_TEMP 'cl-inst'
-          $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Clipline.lnk'
+          $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Linclip.lnk'
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{4F2C9A61-7D3B-4E8A-A5C2-9B1E6D0F3A77}_is1'
           function Run-Setup([string[]]$a) {
             $p = Start-Process -Wait -PassThru -FilePath $setup -ArgumentList ($a + @('/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', "/DIR=`"$dir`""))
@@ -114,13 +120,13 @@ jobs:
           Update
           Check (-not (Test-Path $lnk)) 'deleted shortcut stays deleted after an update'
           Uninstall
-          Check (-not (Test-Path (Join-Path $dir 'Clipline.exe'))) 'uninstall removes the program'
+          Check (-not (Test-Path (Join-Path $dir 'Linclip.exe'))) 'uninstall removes the program'
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
-            Clipline-windows-x64.zip
-            Clipline-windows-x64-setup.exe
+            Linclip-windows-x64.zip
+            Linclip-windows-x64-setup.exe
 
   linux:
     runs-on: ubuntu-24.04
@@ -134,7 +140,7 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
           cmake --build build
-          strip build/clipline
+          strip build/linclip
       - name: Version
         run: |
           if [ -n "${CL_TAG}" ]; then echo "VER=${CL_TAG#v}" >> "$GITHUB_ENV"; else echo "VER=0.0.0" >> "$GITHUB_ENV"; fi
@@ -143,30 +149,32 @@ jobs:
           DESTDIR="$PWD/pkg/deb" cmake --install build
           mkdir -p pkg/deb/DEBIAN
           {
-            echo "Package: clipline"
+            echo "Package: linclip"
             echo "Version: ${VER}"
             echo "Section: video"
             echo "Priority: optional"
             echo "Architecture: amd64"
             echo "Depends: libqt6widgets6, libqt6network6, libqt6dbus6, qt6-wayland, libx11-6, ffmpeg, gstreamer1.0-tools, gstreamer1.0-plugins-base, gstreamer1.0-pipewire"
-            echo "Maintainer: Clipline <noreply@users.noreply.github.com>"
+            echo "Maintainer: Linclip <noreply@users.noreply.github.com>"
             echo "Description: Save the last moments of your screen with one key"
             echo " Records quietly in the background and keeps the last minutes in memory."
           } > pkg/deb/DEBIAN/control
-          dpkg-deb --build --root-owner-group pkg/deb clipline_amd64.deb
+          dpkg-deb --build --root-owner-group pkg/deb linclip_amd64.deb
       - name: tar.gz package
         run: |
-          D=clipline-linux-x86_64
+          D=linclip-linux-x86_64
           mkdir "$D"
-          cp build/clipline "$D/clipline"
-          cp assets/icon.png assets/win.mert.Clipline.desktop packaging/linux/install.sh LICENSE README.md "$D/"
-          tar czf clipline-linux-x86_64.tar.gz "$D"
+          cp build/linclip "$D/linclip"
+          cp assets/icon.png assets/net.local.Linclip.desktop packaging/linux/install.sh LICENSE NOTICE README.md "$D/"
+          mkdir "$D/licenses"
+          cp licenses/THIRD-PARTY.md licenses/RNNoise-BSD-3-Clause.txt "$D/licenses/"
+          tar czf linclip-linux-x86_64.tar.gz "$D"
       - uses: actions/upload-artifact@v4
         with:
           name: linux
           path: |
-            clipline_amd64.deb
-            clipline-linux-x86_64.tar.gz
+            linclip_amd64.deb
+            linclip-linux-x86_64.tar.gz
 
   arch:
     runs-on: ubuntu-latest
@@ -183,7 +191,7 @@ jobs:
           if [ -n "${CL_TAG}" ]; then VER="${CL_TAG#v}"; else VER="0.0.0"; fi
           useradd -m builder
           mkdir /home/builder/pkg
-          tar czf /home/builder/pkg/clipline-src.tar.gz --exclude=.git --exclude=build --exclude=dist --exclude=docs .
+          tar czf /home/builder/pkg/linclip-src.tar.gz --exclude=.git --exclude=build --exclude=dist --exclude=docs .
           cp packaging/arch/PKGBUILD /home/builder/pkg/
           sed -i "s/^pkgver=.*/pkgver=${VER}/" /home/builder/pkg/PKGBUILD
           chown -R builder /home/builder/pkg
@@ -193,11 +201,11 @@ jobs:
             echo "::error title=makepkg failed::$(cat /tmp/tail.txt)"
             exit 1
           fi
-          cp clipline-[0-9]*-x86_64.pkg.tar.zst "$GITHUB_WORKSPACE/clipline-x86_64.pkg.tar.zst"
+          cp linclip-[0-9]*-x86_64.pkg.tar.zst "$GITHUB_WORKSPACE/linclip-x86_64.pkg.tar.zst"
       - uses: actions/upload-artifact@v4
         with:
           name: arch
-          path: clipline-x86_64.pkg.tar.zst
+          path: linclip-x86_64.pkg.tar.zst
 
   macos:
     strategy:
@@ -223,18 +231,26 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install imageio-ffmpeg
           FF=$(.venv/bin/python -c "import imageio_ffmpeg as i;print(i.get_ffmpeg_exe())")
-          macdeployqt build/Clipline.app
-          cp "$FF" build/Clipline.app/Contents/MacOS/ffmpeg
-          chmod +x build/Clipline.app/Contents/MacOS/ffmpeg
-          codesign --force --deep -s - build/Clipline.app
+          macdeployqt build/Linclip.app
+          cp "$FF" build/Linclip.app/Contents/MacOS/ffmpeg
+          chmod +x build/Linclip.app/Contents/MacOS/ffmpeg
+          # Lizenzen ins Programm und neben das Programm in die DMG (FFmpeg GPL, Qt LGPLv3, RNNoise BSD)
+          L=build/Linclip.app/Contents/Resources/licenses
+          mkdir -p "$L"
+          cp LICENSE NOTICE licenses/* "$L/"
+          "$FF" -hide_banner -version > "$L/FFMPEG-VERSION.txt"
+          echo "Qt $QT_VERSION" > "$L/QT-VERSION.txt"
+          codesign --force --deep -s - build/Linclip.app
           mkdir dmg
-          cp -R build/Clipline.app dmg/
+          cp -R build/Linclip.app dmg/
           ln -s /Applications dmg/Applications
-          hdiutil create -volname Clipline -srcfolder dmg -ov -format UDZO "Clipline-macos-${{ matrix.name }}.dmg"
+          cp -R "$L" dmg/licenses
+          cp LICENSE NOTICE dmg/
+          hdiutil create -volname Linclip -srcfolder dmg -ov -format UDZO "Linclip-macos-${{ matrix.name }}.dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: macos-${{ matrix.name }}
-          path: Clipline-macos-${{ matrix.name }}.dmg
+          path: Linclip-macos-${{ matrix.name }}.dmg
 
   release:
     if: ${{ always() && (startsWith(github.ref, 'refs/tags/v') || inputs.version != '') && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success' }}
@@ -251,5 +267,5 @@ jobs:
           tag_name: ${{ env.CL_TAG }}
           target_commitish: ${{ github.sha }}
           files: dist/*
-          # Kurze Notizen auf Deutsch, Details auf mert.win/clip/changelog.html
+          # Kurze Notizen auf Deutsch (.github/release-notes.md)
           body_path: .github/release-notes.md

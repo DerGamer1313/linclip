@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #include "setup.h"
 
 #include <QApplication>
@@ -511,7 +512,11 @@ QWidget* ConfigPages::buttonCard(int i) {
         res->setCurrentIndex(std::max(0, res->findData(cur.height)));
         const double hz = findMonitor(cur.monitor).refresh;
         fps->clear();
-        for (int f : {30, 60, 120, 144, 165, 240})
+        // Gängige Raten plus die echte Rate des Bildschirms (99,95 Hz -> 100 fps), nie mehr als der Bildschirm zeigt
+        QList<int> rates = {30, 60, 75, 90, 100, 120, 144, 165, 240};
+        if (const int own = qRound(hz); own > 60 && !rates.contains(own)) rates << own;
+        std::sort(rates.begin(), rates.end());
+        for (int f : rates)
             if (f <= std::max(60.0, hz + 1)) fps->addItem(QString("%1 fps").arg(f), f);
         int j = fps->findData(cur.fps);
         if (j < 0) j = std::max(0, fps->findData(60));
@@ -583,8 +588,8 @@ QWidget* ConfigPages::folderPage(bool welcome) {
     QVBoxLayout* v;
     QWidget* w = page(&v);
     if (welcome) {
-        v->addWidget(label(L("Welcome to Clipline"), "h1"));
-        v->addWidget(label(L("Clipline records your screen quietly in the background. Press a key and the last moments are saved as a clip – nothing is written to disk until you do."), "muted"));
+        v->addWidget(label(L("Welcome to Linclip"), "h1"));
+        v->addWidget(label(L("Linclip records your screen quietly in the background. Press a key and the last moments are saved as a clip – nothing is written to disk until you do."), "muted"));
         v->addSpacing(10);
     }
     v->addWidget(label(L("Where should your clips go?"), "h2"));
@@ -614,11 +619,6 @@ QWidget* ConfigPages::folderPage(bool welcome) {
     autostart->setChecked(cfg_.autostart);
     connect(autostart, &QCheckBox::toggled, this, [this](bool on) { cfg_.autostart = on; emit changed(); });
     v->addWidget(autostart);
-    auto* updNote = new QCheckBox(L("Notify me when an update is ready"));
-    updNote->setToolTip(L("Clipline never interrupts you with a question. Updates can always be installed from the tray menu."));
-    updNote->setChecked(cfg_.updateNotify);
-    connect(updNote, &QCheckBox::toggled, this, [this](bool on) { cfg_.updateNotify = on; emit changed(); });
-    v->addWidget(updNote);
     v->addStretch();
     return w;
 }
@@ -718,7 +718,7 @@ QWidget* ConfigPages::soundPage() {
         t.micVolume = cfg_.micVolume;
         t.systemVolume = cfg_.systemVolume;
         t.denoise = cfg_.micDenoise;
-        const QString mic = cfg_.mic, wav = QDir::temp().filePath("clipline-mictest.wav");
+        const QString mic = cfg_.mic, wav = QDir::temp().filePath("linclip-mictest.wav");
         const QPointer<QPushButton> btn(test);
         const QPointer<QLabel> hint(testHint);
         auto* tick = new QTimer(test);
@@ -966,8 +966,8 @@ QWidget* ConfigPages::lookPage() {
 
 // ---------------------------------------------------------------- Assistent (Erststart)
 SetupWizard::SetupWizard(const Config& c, QWidget* parent) : QDialog(parent) {
-    setWindowTitle("Clipline");
-    setWindowIcon(cliplineIcon());
+    setWindowTitle("Linclip");
+    setWindowIcon(linclipIcon());
     resize(920, 680);
     pages_ = new ConfigPages(c, this);
     connect(pages_, &ConfigPages::lookChanged, this, [this] { applyLook(pages_->config()); go(step_); });
@@ -982,9 +982,9 @@ SetupWizard::SetupWizard(const Config& c, QWidget* parent) : QDialog(parent) {
     sv->setContentsMargins(22, 26, 22, 22);
     sv->setSpacing(6);
     auto* logo = new QLabel;
-    logo->setPixmap(cliplineLogo(56));
+    logo->setPixmap(linclipLogo(56));
     sv->addWidget(logo);
-    sv->addWidget(label("Clipline", "h2"));
+    sv->addWidget(label("Linclip", "h2"));
     sv->addSpacing(22);
     const QStringList names = {L("Clips folder"), L("Sound"), L("Clip keys"), L("Look")};
     for (int i = 0; i < names.size(); ++i) {
@@ -1039,8 +1039,8 @@ void SetupWizard::go(int step) {
 
 // ---------------------------------------------------------------- Einstellungen
 SettingsDialog::SettingsDialog(const Config& c, QWidget* parent) : QDialog(parent) {
-    setWindowTitle(L("Settings") + " – Clipline");
-    setWindowIcon(cliplineIcon());
+    setWindowTitle(L("Settings") + " – Linclip");
+    setWindowIcon(linclipIcon());
     resize(780, 720);
     pages_ = new ConfigPages(c, this);
     connect(pages_, &ConfigPages::lookChanged, this, [this] { applyLook(pages_->config()); });

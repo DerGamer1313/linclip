@@ -1,6 +1,7 @@
+# Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 name: Website-Bilder (Windows 11)
 
-# Nimmt die Bilder für mert.win/clip unter Windows im Stil Windows 11 auf (Qt-Stil windows11, unsichtbar,
+# Nimmt die Bilder der Fenster unter Windows im Stil Windows 11 auf (Qt-Stil windows11, unsichtbar,
 # mit Beispiel-Clips) und legt sie als WebP unter website-updates/img-windows/ auf dem Branch ab (de, en/ = Englisch).
 # Baut und veröffentlicht nichts.
 on:
@@ -40,20 +41,20 @@ jobs:
         run: |
           pip install imageio-ffmpeg pillow
           $ff = python -c "import imageio_ffmpeg as i;print(i.get_ffmpeg_exe())"
-          New-Item -ItemType Directory -Path dist/Clipline | Out-Null
-          windeployqt --no-translations --no-system-d3d-compiler --no-opengl-sw --dir dist/Clipline build/Clipline.exe
-          Copy-Item build/Clipline.exe dist/Clipline/
-          Copy-Item $ff dist/Clipline/ffmpeg.exe
+          New-Item -ItemType Directory -Path dist/Linclip | Out-Null
+          windeployqt --no-translations --no-system-d3d-compiler --no-opengl-sw --dir dist/Linclip build/Linclip.exe
+          Copy-Item build/Linclip.exe dist/Linclip/
+          Copy-Item $ff dist/Linclip/ffmpeg.exe
       - name: Look-Test und Bilder (unsichtbar)
         shell: pwsh
         run: |
-          $exe = (Resolve-Path dist/Clipline/Clipline.exe).Path
+          $exe = (Resolve-Path dist/Linclip/Linclip.exe).Path
           $t = Join-Path $env:RUNNER_TEMP 'looktest'
           Start-Process -Wait -FilePath $exe -ArgumentList '--looktest', $t
           Get-Content (Join-Path $t 'looktest.txt')
           foreach ($lang in 'de', 'en') {
-            $env:CLIPLINE_LANG = $lang
-            $env:CLIPLINE_STYLES = 'windows11'
+            $env:LINCLIP_LANG = $lang
+            $env:LINCLIP_STYLES = 'windows11'
             $d = Join-Path $env:RUNNER_TEMP "shots-$lang"
             Start-Process -Wait -FilePath $exe -ArgumentList '--siteshots', $d
             Get-Content (Join-Path $d 'siteshots.txt') -Tail 5

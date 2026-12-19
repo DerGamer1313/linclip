@@ -1,9 +1,10 @@
 #!/bin/sh
-# Website-Bilder für mert.win/clip: rendert alle Fenster unsichtbar (offscreen, zwei Bildschirme) und
+# Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
+# Bilder der Fenster für eine Projektseite: rendert alle Fenster unsichtbar (offscreen, zwei Bildschirme) und
 # speichert sie als WebP. Braucht ffmpeg und cwebp (Paket "webp").
-#   tools/siteshots.sh [build/clipline] [website-updates/img]      Sprache: CLIPLINE_LANG=de (Standard) oder en
+#   tools/siteshots.sh [build/linclip] [website-updates/img]      Sprache: LINCLIP_LANG=de (Standard) oder en
 set -eu
-BIN="${1:-build/clipline}"
+BIN="${1:-build/linclip}"
 OUT="${2:-website-updates/img}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT

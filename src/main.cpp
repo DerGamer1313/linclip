@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #include <QtGlobal>
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -8,6 +9,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QSysInfo>
 #include <QTabWidget>
 #include "gallery.h"
@@ -40,14 +43,14 @@
 // Erststart: Sprache wählen (wie in Cutline)
 static QString askLanguage() {
     QDialog dlg;
-    dlg.setWindowTitle("Clipline");
-    dlg.setWindowIcon(cliplineIcon());
+    dlg.setWindowTitle("Linclip");
+    dlg.setWindowIcon(linclipIcon());
     dlg.resize(380, 520);
     auto* v = new QVBoxLayout(&dlg);
     v->setContentsMargins(22, 22, 22, 22);
     v->setSpacing(12);
     auto* logo = new QLabel;
-    logo->setPixmap(cliplineLogo(48));
+    logo->setPixmap(linclipLogo(48));
     v->addWidget(logo);
     auto* title = new QLabel("Choose your language · Sprache wählen");
     title->setObjectName("h2");
@@ -80,7 +83,7 @@ static bool sendToRunning(const QByteArray& cmd) {
 }
 
 // Entwickler-Selbsttest: rendert alle Fenster unsichtbar in PNGs, nimmt kurz auf und speichert einen Clip.
-// Aufruf: Clipline --selftest <ordner> [sekunden]
+// Aufruf: Linclip --selftest <ordner> [sekunden]
 static QString g_logPath;
 static void logLine(const QString& s) {
     QFile f(g_logPath);
@@ -108,16 +111,16 @@ static int selfTest(QApplication& app, const QString& dir, int secs, const QStri
     cfg.sound = false;
     cfg.autostart = false;
     cfg.firstRunDone = true;
-    cfg.language = qEnvironmentVariable("CLIPLINE_LANG", "en");
-    cfg.minimal = qEnvironmentVariableIsSet("CLIPLINE_TESTMINIMAL");
-    cfg.acryl = qEnvironmentVariableIsSet("CLIPLINE_TESTACRYL");
-    const bool siteShots = qEnvironmentVariableIsSet("CLIPLINE_NOSPIN");  // Bilder für die Website
+    cfg.language = qEnvironmentVariable("LINCLIP_LANG", "en");
+    cfg.minimal = qEnvironmentVariableIsSet("LINCLIP_TESTMINIMAL");
+    cfg.acryl = qEnvironmentVariableIsSet("LINCLIP_TESTACRYL");
+    const bool siteShots = qEnvironmentVariableIsSet("LINCLIP_NOSPIN");  // Bilder für die Website
     if (siteShots) cfg.autostart = cfg.sound = true;  // nur Anzeige - im Selbsttest wird nichts eingerichtet
-    cfg.height = qEnvironmentVariableIntValue("CLIPLINE_TESTRES") > 0 ? qEnvironmentVariableIntValue("CLIPLINE_TESTRES") : cfg.height;
-    cfg.mic = qEnvironmentVariable("CLIPLINE_TESTMIC");
-    if (qEnvironmentVariableIntValue("CLIPLINE_TESTCLIP") > 0) cfg.clipSeconds = qEnvironmentVariableIntValue("CLIPLINE_TESTCLIP");
+    cfg.height = qEnvironmentVariableIntValue("LINCLIP_TESTRES") > 0 ? qEnvironmentVariableIntValue("LINCLIP_TESTRES") : cfg.height;
+    cfg.mic = qEnvironmentVariable("LINCLIP_TESTMIC");
+    if (qEnvironmentVariableIntValue("LINCLIP_TESTCLIP") > 0) cfg.clipSeconds = qEnvironmentVariableIntValue("LINCLIP_TESTCLIP");
     // Zweiter Clip-Knopf (6 s, kleinere Auflösung): wird nach dem ersten Clip auch gespeichert
-    const int extraH = qEnvironmentVariableIntValue("CLIPLINE_TESTBUTTON");
+    const int extraH = qEnvironmentVariableIntValue("LINCLIP_TESTBUTTON");
     if (extraH > 0) cfg.extraButtons << ClipButton{QString(), 6, extraH, 30, 0};
     setLanguage(cfg.language);
     applyLook(cfg);
@@ -129,7 +132,7 @@ static int selfTest(QApplication& app, const QString& dir, int secs, const QStri
     say("mics: " + listMicrophones().join(" | "));
     {
         Config shown = cfg;
-        if (siteShots) shown.clipsDir = "C:/Users/You/Videos/Clipline";
+        if (siteShots) shown.clipsDir = "C:/Users/You/Videos/Linclip";
         SetupWizard wiz(shown);
         auto* stack = wiz.findChild<QStackedWidget*>();
         for (int i = 0; i < 4; ++i) {
@@ -140,10 +143,10 @@ static int selfTest(QApplication& app, const QString& dir, int secs, const QStri
     }
     {
         Config shown = cfg;
-        if (siteShots) shown.clipsDir = "C:/Users/You/Videos/Clipline";
+        if (siteShots) shown.clipsDir = "C:/Users/You/Videos/Linclip";
         SettingsDialog dlg(shown);
-        // CLIPLINE_TALL: hohes Fenster, damit jede Seite ganz aufs Bild passt
-        if (qEnvironmentVariableIntValue("CLIPLINE_TALL") > 0) dlg.resize(780, qEnvironmentVariableIntValue("CLIPLINE_TALL"));
+        // LINCLIP_TALL: hohes Fenster, damit jede Seite ganz aufs Bild passt
+        if (qEnvironmentVariableIntValue("LINCLIP_TALL") > 0) dlg.resize(780, qEnvironmentVariableIntValue("LINCLIP_TALL"));
         auto* tabs = dlg.findChild<QTabWidget*>();
         const char* names[] = {"settings_general", "settings_sound", "settings", "settings_look"};
         for (int i : {2, 1, 0, 3}) {
@@ -227,11 +230,11 @@ static int selfTest(QApplication& app, const QString& dir, int secs, const QStri
     while (w.elapsed() < 3600) QApplication::processEvents(QEventLoop::AllEvents, 50);
     // Ladekreis beim Öffnen (ohne wirklich einen Player zu starten)
     const QFileInfoList clips = QDir(cfg.clipsDir).entryInfoList({"*.mp4"}, QDir::Files, QDir::Time);
-    if (!clips.isEmpty() && !qEnvironmentVariableIsSet("CLIPLINE_NOSPIN")) g->showOpening(clips.first().absoluteFilePath());
+    if (!clips.isEmpty() && !qEnvironmentVariableIsSet("LINCLIP_NOSPIN")) g->showOpening(clips.first().absoluteFilePath());
     while (w.elapsed() < 4000) QApplication::processEvents(QEventLoop::AllEvents, 50);
     if (siteShots)  // Beispielpfad statt des Testordners
         for (QLabel* l : g->findChildren<QLabel*>())
-            if (l->text() == QDir::toNativeSeparators(cfg.clipsDir)) l->setText(QDir::toNativeSeparators("C:/Users/You/Videos/Clipline"));
+            if (l->text() == QDir::toNativeSeparators(cfg.clipsDir)) l->setText(QDir::toNativeSeparators("C:/Users/You/Videos/Linclip"));
     g->grab().save(dir + "/gallery.png");
     say("gallery saved");
     // Einstellungen im Nachhinein speichern (wie im Fenster): stürzte bis 1.9.3 bei jedem Mal ab
@@ -251,7 +254,7 @@ static int selfTest(QApplication& app, const QString& dir, int secs, const QStri
         if (g) g->setAttribute(Qt::WA_DontShowOnScreen);
     }
     // Weiches Scrollen: zwei Rastungen am Mausrad, Position über die Zeit mitschreiben
-    if (auto* lv = g->findChild<QListView*>(); lv && qEnvironmentVariableIsSet("CLIPLINE_TESTSCROLL")) {
+    if (auto* lv = g->findChild<QListView*>(); lv && qEnvironmentVariableIsSet("LINCLIP_TESTSCROLL")) {
         QScrollBar* sb = lv->verticalScrollBar();
         say(QString("scroll max=%1 start=%2").arg(sb->maximum()).arg(sb->value()));
         const QPointF pos(lv->viewport()->width() / 2.0, lv->viewport()->height() / 2.0);
@@ -288,8 +291,8 @@ static int selfTest(QApplication& app, const QString& dir, int secs, const QStri
 static int relay(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
     // gleicher Name wie das Programm, damit es ins selbe Protokoll schreibt
-    QCoreApplication::setOrganizationName("WSoftware");
-    QCoreApplication::setApplicationName("Clipline");
+    QCoreApplication::setOrganizationName("Linclip");
+    QCoreApplication::setApplicationName("Linclip");
     const QStringList args = app.arguments();
     const int saveAt = args.indexOf("--save"), keyAt = args.indexOf("--hotkey");
     QByteArray cmd = "save";
@@ -300,8 +303,34 @@ static int relay(int argc, char* argv[]) {
     if (keyAt >= 0 && keyAt + 1 < args.size()) cmd = "hotkey:" + args[keyAt + 1].toUtf8();
     const bool ok = sendToRunning(cmd);
     if (cmd.startsWith("save"))  // Tasten aus den Systemeinstellungen: im Protokoll sieht man, ob sie ankommen
-        appLog(QString("relay: %1 from command line -> %2").arg(QString::fromUtf8(cmd), ok ? "sent" : "Clipline is not running"));
+        appLog(QString("relay: %1 from command line -> %2").arg(QString::fromUtf8(cmd), ok ? "sent" : "Linclip is not running"));
     return ok ? 0 : 1;  // 1 = nichts läuft, das speichern könnte
+}
+
+// Umbenennung Clipline -> Linclip: Einstellungen einmal übernehmen (Taste, Mikrofon, Ordner, gemerkte
+// Bildschirm-Freigabe …), Autostart auf das neue Programm umstellen, alten selbst angelegten Menüeintrag entfernen.
+// Die alte Einstellungsdatei bleibt unangetastet.
+static void migrateFromClipline() {
+    QSettings now("Linclip", "Linclip");
+    if (now.contains("firstRunDone") || now.contains("migratedFromClipline")) return;
+    QSettings old("WSoftware", "Clipline");
+    const QStringList keys = old.allKeys();
+    now.setValue("migratedFromClipline", !keys.isEmpty());
+    if (keys.isEmpty()) return;
+    for (const QString& k : keys) now.setValue(k, old.value(k));
+    now.remove("hotkeyHint");  // nennt noch das alte Programm
+    now.sync();
+    appLog(QString("migrate: took over %1 setting(s) from Clipline (%2)").arg(keys.size()).arg(old.fileName()));
+    if (now.value("autostart", true).toBool()) setAutostart(true);
+#ifdef Q_OS_LINUX
+    const QString menu = QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation) + "/win.mert.Clipline.desktop";
+    QFile f(menu);
+    if (f.open(QIODevice::ReadOnly) && f.readAll().contains("X-Clipline-Generated=true")) {
+        f.close();
+        QFile::remove(menu);
+        appLog("migrate: removed old menu entry " + menu);
+    }
+#endif
 }
 
 int main(int argc, char* argv[]) {
@@ -309,16 +338,16 @@ int main(int argc, char* argv[]) {
         if (!qstrcmp(argv[i], "--save") || !qstrcmp(argv[i], "--hotkey")) return relay(argc, argv);
 #ifdef Q_OS_WIN
     // Eigene App-ID: eigener Taskleisten-Button, nicht mit anderen Programmen gruppiert
-    SetCurrentProcessExplicitAppUserModelID(L"WSoftware.Clipline");
+    SetCurrentProcessExplicitAppUserModelID(L"net.local.Linclip");
 #endif
     QApplication app(argc, argv);
-    QCoreApplication::setOrganizationName("WSoftware");
-    QCoreApplication::setApplicationName("Clipline");
-    QGuiApplication::setApplicationDisplayName("Clipline");
+    QCoreApplication::setOrganizationName("Linclip");
+    QCoreApplication::setApplicationName("Linclip");
+    QGuiApplication::setApplicationDisplayName("Linclip");
 #ifdef Q_OS_LINUX
     QGuiApplication::setDesktopFileName(kLinuxAppId);  // Wayland-App-ID = Name der Desktop-Datei
 #endif
-    app.setWindowIcon(cliplineIcon());
+    app.setWindowIcon(linclipIcon());
     app.setQuitOnLastWindowClosed(false);
     installNoWheelChange();
 
@@ -349,6 +378,7 @@ int main(int argc, char* argv[]) {
         return processMicFile(args[mf + 1], args[mf + 2], t) ? 0 : 1;
     }
     const bool background = args.contains("--background");
+    migrateFromClipline();
     // Nur eine Instanz: weitere Starts reichen ihren Wunsch weiter
     if (sendToRunning(background ? "noop" : "show")) return 0;
 #ifdef Q_OS_LINUX
@@ -358,7 +388,7 @@ int main(int argc, char* argv[]) {
     if (WaylandHotkeys::isWayland()) registerPortalApp();
 #endif
 
-    appLog(QString("start: Clipline %1, %2, session %3, desktop %4").arg(APP_VERSION, QSysInfo::prettyProductName(),
+    appLog(QString("start: Linclip %1, %2, session %3, desktop %4").arg(APP_VERSION, QSysInfo::prettyProductName(),
                                                                         qEnvironmentVariable("XDG_SESSION_TYPE", "?"),
                                                                         qEnvironmentVariable("XDG_CURRENT_DESKTOP", "?")));
     Config cfg = Config::load();

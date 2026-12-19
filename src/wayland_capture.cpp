@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #include "wayland_capture.h"
 
 #include <QDBusArgument>
@@ -23,7 +24,7 @@ const char* kPath = "/org/freedesktop/portal/desktop";
 const char* kScreenCast = "org.freedesktop.portal.ScreenCast";
 const char* kRequest = "org.freedesktop.portal.Request";
 
-QString randomToken() { return QString("clipline%1").arg(QRandomGenerator::global()->generate()); }
+QString randomToken() { return QString("linclip%1").arg(QRandomGenerator::global()->generate()); }
 
 // Eigenschaft des ScreenCast-Portals lesen (0, wenn es sie nicht gibt)
 uint portalProperty(const QString& name) {

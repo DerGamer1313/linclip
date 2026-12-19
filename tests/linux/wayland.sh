@@ -1,10 +1,11 @@
 #!/bin/bash
+# Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 # Linux/Wayland (Sway ohne Bildschirm): Aufnahme über das Desktop-Portal + PipeWire, Taste über swaymsg.
 # Prüft den Weg der Taste, auch nach "swaymsg reload". (Die Aufnahme selbst geht ohne Grafik hier nicht.)
-# Aufruf: wayland.sh <clipline-programm> <arbeitsordner>
+# Aufruf: wayland.sh <linclip-programm> <arbeitsordner>
 set -u
-if [ -z "${CLIPLINE_INNER:-}" ]; then
-    export CLIPLINE_INNER=1
+if [ -z "${LINCLIP_INNER:-}" ]; then
+    export LINCLIP_INNER=1
     exec dbus-run-session -- bash "$0" "$@"
 fi
 BIN="$(realpath "$1")"
@@ -43,9 +44,9 @@ grim "$OUT/shot.png" && echo "screencopy works (grim)" || echo "screencopy does 
 sleep 20
 
 press() { wtype -M ctrl -M alt -k s -m alt -m ctrl; }
-LOG="$HOME/.local/share/WSoftware/Clipline/clipline.log"
+LOG="$HOME/.local/share/Linclip/Linclip/linclip.log"
 # Bildschirmaufnahme geht in dieser Umgebung nicht (Sway ohne Grafik), geprüft wird der Weg der Taste:
-# Compositor -> "clipline --hotkey" -> laufendes Clipline -> Clip speichern
+# Compositor -> "linclip --hotkey" -> laufendes Linclip -> Clip speichern
 saves() { grep -c "save: clip button 1" "$LOG" 2>/dev/null; }
 expect_save() {
     local before=$1; sleep 3
@@ -53,16 +54,16 @@ expect_save() {
 }
 
 n=$(saves); press; expect_save "$n" "hotkey (sway)"
-n=$(saves); "$BIN" --save; expect_save "$n" "clipline --save"
+n=$(saves); "$BIN" --save; expect_save "$n" "linclip --save"
 swaymsg reload > /dev/null
 sleep 3
 n=$(saves); press; expect_save "$n" "hotkey after sway reload"
 n=$(saves); press; expect_save "$n" "hotkey pressed again"
 
-# Clip-Taste ändern (Strg+Alt+S -> Strg+Alt+D) und Clipline neu starten: die neue Taste geht, die alte nicht mehr
+# Clip-Taste ändern (Strg+Alt+S -> Strg+Alt+D) und Linclip neu starten: die neue Taste geht, die alte nicht mehr
 pkill -f -- "$BIN --background"
 sleep 1
-sed -i 's/^hotkey=.*/hotkey=Ctrl+Alt+D/' "$HOME/.config/WSoftware/Clipline.conf"
+sed -i 's/^hotkey=.*/hotkey=Ctrl+Alt+D/' "$HOME/.config/Linclip/Linclip.conf"
 "$BIN" --background >> "$OUT/stdout.txt" 2>&1 &
 sleep 8
 n=$(saves); wtype -M ctrl -M alt -k d -m alt -m ctrl; expect_save "$n" "changed hotkey (Ctrl+Alt+D) works"

@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 #include "wayland_hotkeys.h"
 
 #include <QCoreApplication>
@@ -106,7 +107,7 @@ QString selfPath() {
 
 QString shellQuote(QString s) { return "'" + s.replace("'", "'\\''") + "'"; }
 
-QString randomToken() { return QString("clipline%1").arg(QRandomGenerator::global()->generate()); }
+QString randomToken() { return QString("linclip%1").arg(QRandomGenerator::global()->generate()); }
 
 bool run(const QString& program, const QStringList& args) {
     QProcess p;
@@ -122,7 +123,7 @@ bool run(const QString& program, const QStringList& args) {
 
 QDBusConnection portalBus() {
     // gleicher Name = dieselbe Verbindung bei jedem Aufruf
-    return QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("clipline-portal"));
+    return QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("linclip-portal"));
 }
 
 namespace {
@@ -172,7 +173,7 @@ void ensureDesktopEntry() {
     if (packaged) {
         // Von früher (.tar-Version) selbst angelegte Datei würde die des Pakets verdecken - weg damit
         QFile f(own);
-        if (!found.isEmpty() && f.open(QIODevice::ReadOnly) && f.readAll().contains("X-Clipline-Generated=true")) {
+        if (!found.isEmpty() && f.open(QIODevice::ReadOnly) && f.readAll().contains("X-Linclip-Generated=true")) {
             f.close();
             QFile::remove(own);
             appLog("desktop: removed " + own + " (the installed package has its own)");
@@ -190,10 +191,10 @@ void ensureDesktopEntry() {
         if (listedOk) program = QFileInfo(listed).absoluteFilePath();
     }
     const QString exec = desktopExec(program);
-    const QString text = QString("[Desktop Entry]\nType=Application\nName=Clipline\nGenericName=Screen Clipper\n"
-                                 "Comment=Save the last moments of your screen with one key\nExec=%1\nIcon=clipline\n"
+    const QString text = QString("[Desktop Entry]\nType=Application\nName=Linclip\nGenericName=Screen Clipper\n"
+                                 "Comment=Save the last moments of your screen with one key\nExec=%1\nIcon=linclip\n"
                                  "Terminal=false\nCategories=AudioVideo;Video;Recorder;\nKeywords=clip;record;replay;screen;game;\n"
-                                 "Actions=save;\nX-Clipline-Generated=true\n\n[Desktop Action save]\nName=%2\nExec=%1 --save\n")
+                                 "Actions=save;\nX-Linclip-Generated=true\n\n[Desktop Action save]\nName=%2\nExec=%1 --save\n")
                              .arg(exec, L("Save clip"));
     QDir().mkpath(QFileInfo(own).absolutePath());
     QFile out(own);
@@ -204,15 +205,15 @@ void ensureDesktopEntry() {
     out.close();
     appLog(QString("desktop: %1 %2 (Exec=%3)").arg(found.isEmpty() ? "created" : "updated", own, program));
     // Symbol dazu, wenn das System keins hat (.tar-Version ohne install.sh)
-    const QString iconRel = "icons/hicolor/256x256/apps/clipline.png";
+    const QString iconRel = "icons/hicolor/256x256/apps/linclip.png";
     if (QStandardPaths::locate(QStandardPaths::GenericDataLocation, iconRel).isEmpty()) {
         const QString icon = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/" + iconRel;
         QDir().mkpath(QFileInfo(icon).absolutePath());
         if (!QFileInfo(QCoreApplication::applicationDirPath() + "/icon.png").exists() ||
             !QFile::copy(QCoreApplication::applicationDirPath() + "/icon.png", icon))
-            cliplineIcon().pixmap(256, 256).save(icon, "PNG");
+            linclipIcon().pixmap(256, 256).save(icon, "PNG");
     }
-    // KDE liest Programme aus einem Zwischenspeicher: gleich auffrischen, damit die Einstellungen Clipline kennen
+    // KDE liest Programme aus einem Zwischenspeicher: gleich auffrischen, damit die Einstellungen Linclip kennen
     for (const char* tool : {"kbuildsycoca6", "kbuildsycoca5"})
         if (const QString exe = QStandardPaths::findExecutable(tool); !exe.isEmpty()) {
             QProcess::startDetached(exe, {});
@@ -238,10 +239,10 @@ void registerPortalApp() {
                                                   : "portal: register not possible: " + r.errorMessage());
 }
 
-// KDE: Ohne gültige App-ID legte KDE für Clipline bei jedem Start eine neue Tastengruppe mit Zufallsnamen an.
+// KDE: Ohne gültige App-ID legte KDE für Linclip bei jedem Start eine neue Tastengruppe mit Zufallsnamen an.
 // Die alten Gruppen hielten Strg+Alt+S weiter belegt, die neue bekam keine Taste - die Clip-Taste ging nie.
-// Solche Reste entfernen: nur Gruppen, die ausschließlich Clipline-Tasten ("clipline-…") enthalten.
-// keepOwn: In Cliplines eigener Gruppe alle Clipline-Tasten entfernen, die nicht mehr gebraucht werden (nach dem
+// Solche Reste entfernen: nur Gruppen, die ausschließlich Linclip-Tasten ("linclip-…") enthalten.
+// keepOwn: In Linclips eigener Gruppe alle Linclip-Tasten entfernen, die nicht mehr gebraucht werden (nach dem
 // Ändern der Taste hielt KDE sonst die alte Kombination weiter belegt). Leer = eigene Gruppe nicht anfassen.
 static void kdeCleanup(const QStringList& keepOwn) {
     if (!qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains("KDE", Qt::CaseInsensitive)) return;
@@ -261,12 +262,14 @@ static void kdeCleanup(const QStringList& keepOwn) {
         const QDBusReply<QStringList> names = comp.call("shortcutNames", QString("default"));
         if (!names.isValid() || names.value().isEmpty()) continue;
         QStringList drop;
-        bool onlyClipline = true;
+        bool onlyLinclip = true;
         for (const QString& n : names.value()) {
-            onlyClipline &= n.startsWith("clipline-");
-            if (n.startsWith("clipline-") && !keepOwn.contains(n)) drop << n;
+            // "clipline-": Einträge aus der Zeit vor der Umbenennung (Komponente win.mert.Clipline)
+            const bool ours = n.startsWith("linclip-") || n.startsWith("clipline-");
+            onlyLinclip &= ours;
+            if (ours && !keepOwn.contains(n)) drop << n;
         }
-        if (!own && !onlyClipline) continue;
+        if (!own && !onlyLinclip) continue;
         for (const QString& n : drop) {
             QDBusMessage un = QDBusMessage::createMethodCall(kAccel, "/kglobalaccel", "org.kde.KGlobalAccel", "unregister");
             un.setArguments({name, n});
@@ -376,13 +379,13 @@ void WaylandHotkeys::rebindCompositor() {
 }
 
 QString WaylandHotkeys::idFor(const QString& sequence) {
-    return "clipline-" + QKeySequence(sequence).toString(QKeySequence::PortableText).toLower().replace(QRegularExpression("[^a-z0-9]+"), "-");
+    return "linclip-" + QKeySequence(sequence).toString(QKeySequence::PortableText).toLower().replace(QRegularExpression("[^a-z0-9]+"), "-");
 }
 
 // Hyprland/Sway: Taste direkt im Compositor eintragen bzw. wieder austragen (gilt bis zum Neustart des Compositors;
-// Clipline trägt sie bei jedem Start neu ein). Vor dem Eintragen austragen: Reste eines abgestürzten Clipline
+// Linclip trägt sie bei jedem Start neu ein). Vor dem Eintragen austragen: Reste eines abgestürzten Linclip
 // würden sonst doppelt auslösen.
-// Auch mit zusätzlich gehaltenem Shift/Strg/Alt (z. B. beim Rennen im Spiel) - außer es ist eine andere Clipline-Taste.
+// Auch mit zusätzlich gehaltenem Shift/Strg/Alt (z. B. beim Rennen im Spiel) - außer es ist eine andere Linclip-Taste.
 // Alle Varianten melden die eigentliche Taste, damit trigger() sie findet.
 bool WaylandHotkeys::compositorBind(const QString& sequence, bool bind) {
     const QKeyCombination kc = combo(sequence);
@@ -488,7 +491,18 @@ void WaylandHotkeys::portalRebind() {
         rebind_.start();
         return;
     }
-    if (keys_.isEmpty()) return;
+    if (keys_.isEmpty()) {
+        // Alle Tasten abgemeldet (Einstellungen offen): Sitzung schließen. Sonst hält KDE die Tasten weiter fest,
+        // schickt sie an Linclip, wo niemand zuhört ("0 action(s)") - und das Tastenfeld bekommt sie nie
+        if (!session_.isEmpty()) {
+            portalBus().call(QDBusMessage::createMethodCall(kService, session_, "org.freedesktop.portal.Session", "Close"),
+                             QDBus::NoBlock);
+            session_.clear();
+            bound_.clear();
+            appLog("portal: no keys, shortcut session closed (keys released)");
+        }
+        return;
+    }
     const QString want = portalWanted();
     if (want == bound_ && !session_.isEmpty()) return;
     QDBusConnection bus = portalBus();
@@ -526,8 +540,8 @@ void WaylandHotkeys::portalRequest(const QString& method, QList<QVariant> args, 
             step_ = Idle;
             bound_.clear();
             appLog(QString("portal: %1 failed: %2").arg(method, r.error().message()));
-            emit problem(L("Your desktop did not set up the hotkey. Set a key for Clipline in your system settings "
-                           "(Shortcuts), or bind the command \"clipline --save\" to a key."));
+            emit problem(L("Your desktop did not set up the hotkey. Set a key for Linclip in your system settings "
+                           "(Shortcuts), or bind the command \"linclip --save\" to a key."));
             return;
         }
         if (r.value().path() != requestPath_) {  // sehr alte Portale nutzen einen anderen Pfad
@@ -544,8 +558,8 @@ void WaylandHotkeys::onResponse(uint response, const QVariantMap& results) {
         appLog(QString("portal: %1 answered %2 (1 = declined)").arg(step_ == Create ? "CreateSession" : "BindShortcuts").arg(response));
         step_ = Idle;
         bound_.clear();
-        emit problem(L("Your desktop did not set up the hotkey. Set a key for Clipline in your system settings "
-                       "(Shortcuts), or bind the command \"clipline --save\" to a key."));
+        emit problem(L("Your desktop did not set up the hotkey. Set a key for Linclip in your system settings "
+                       "(Shortcuts), or bind the command \"linclip --save\" to a key."));
         return;
     }
     if (step_ == Create) {
@@ -558,10 +572,13 @@ void WaylandHotkeys::onResponse(uint response, const QVariantMap& results) {
             seen << id;
             PortalShortcut s;
             s.id = id;
-            s.props["description"] = k.description.isEmpty() ? QString("Clipline") : k.description;
+            s.props["description"] = k.description.isEmpty() ? QString("Linclip") : k.description;
             s.props["preferred_trigger"] = portalTrigger(k.sequence);
             list << s;
         }
+        // Alte eigene Einträge (z. B. linclip-f7 nach dem Wechsel auf F9) VOR dem Binden entfernen: hielte linclip-f7
+        // noch F9, bekäme das neue linclip-f9 von KDE gar keine Taste
+        kdeCleanup(seen);
         appLog(QString("portal: session %1, binding %2").arg(session_, seen.join(", ")));
         step_ = Bind;
         bound_ = portalWanted();
@@ -584,18 +601,18 @@ void WaylandHotkeys::onResponse(uint response, const QVariantMap& results) {
         for (const Key& k : keys_) ids << idFor(k.sequence);
         kdeCleanup(ids);
         if (!missing.isEmpty() && missing.size() == got.size()) {
-            // KDE fragt beim ersten Mal per Dialog, ob die Taste gilt. Wurde der weggeklickt (oder Clipline vorher
+            // KDE fragt beim ersten Mal per Dialog, ob die Taste gilt. Wurde der weggeklickt (oder Linclip vorher
             // beendet), bleibt die Taste leer - dann den Tasten-Dialog des Systems einmal neu öffnen (Portal v2)
-            // (CLIPLINE_TEST_NODIALOG: Linux-Test ohne Bildschirm - dort stürzt KWin beim Öffnen des Dialogs ab)
-            if (portalVersion_ >= 2 && !askedConfigure_ && !qEnvironmentVariableIsSet("CLIPLINE_TEST_NODIALOG")) {
+            // (LINCLIP_TEST_NODIALOG: Linux-Test ohne Bildschirm - dort stürzt KWin beim Öffnen des Dialogs ab)
+            if (portalVersion_ >= 2 && !askedConfigure_ && !qEnvironmentVariableIsSet("LINCLIP_TEST_NODIALOG")) {
                 askedConfigure_ = true;
                 QDBusMessage cfg = QDBusMessage::createMethodCall(kService, kPath, kShortcuts, "ConfigureShortcuts");
                 cfg.setArguments({QVariant::fromValue(QDBusObjectPath(session_)), QString(), QVariantMap()});
                 portalBus().call(cfg, QDBus::NoBlock);
                 appLog("portal: no key assigned, opened the system shortcut dialog");
             }
-            emit problem(L("Your desktop did not set up the hotkey. Set a key for Clipline in your system settings "
-                           "(Shortcuts), or bind the command \"clipline --save\" to a key."));
+            emit problem(L("Your desktop did not set up the hotkey. Set a key for Linclip in your system settings "
+                           "(Shortcuts), or bind the command \"linclip --save\" to a key."));
         }
     }
 }

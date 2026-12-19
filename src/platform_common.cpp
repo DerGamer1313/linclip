@@ -1,3 +1,4 @@
+// Modified for Linclip (a fork of Clipline) in 2026 - see NOTICE for the changes.
 // Plattformunabhängige Teile von platform.h
 #include <QCoreApplication>
 #include <QDateTime>
@@ -31,7 +32,7 @@ QString ffmpegPath() {
     if (!sys.isEmpty()) return sys;
 #endif
     const QString dir = QCoreApplication::applicationDirPath();
-    for (const QString& c : {dir + "/" + name, dir + "/../Resources/" + name, dir + "/../lib/clipline/" + name})
+    for (const QString& c : {dir + "/" + name, dir + "/../Resources/" + name, dir + "/../lib/linclip/" + name})
         if (QFileInfo::exists(c)) return QFileInfo(c).absoluteFilePath();
 #ifdef Q_OS_MAC
     for (const char* c : {"/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"})
@@ -82,7 +83,7 @@ QString appLogPath() {
         QString dir = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
         if (dir.isEmpty()) dir = QDir::tempPath();
         QDir().mkpath(dir);
-        return QDir(dir).filePath("clipline.log");
+        return QDir(dir).filePath("linclip.log");
     }();
     return path;
 }
