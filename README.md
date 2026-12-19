@@ -23,13 +23,8 @@ Get the latest build from the [Releases page](../../releases/latest):
 
 | Platform | File |
 | --- | --- |
-| Windows installer | `Linclip-windows-x64-setup.exe` |
-| Windows portable | `Linclip-windows-x64.zip` |
-| Linux (Debian / Ubuntu) | `linclip_amd64.deb` – `sudo apt install ./linclip_amd64.deb` |
-| Linux (Arch) | `linclip-x86_64.pkg.tar.zst` – `sudo pacman -U linclip-x86_64.pkg.tar.zst` |
-| Linux (any, tar.gz) | `linclip-linux-x86_64.tar.gz` – needs Qt 6 and ffmpeg |
-| macOS Apple Silicon | `Linclip-macos-apple-silicon.dmg` |
-| macOS Intel | `Linclip-macos-intel.dmg` |
+| Linux (portable) | `linclip-linux-x86_64.tar.gz` – unpack and run `./linclip`; needs Qt 6.4+, ffmpeg and (Wayland) GStreamer with the PipeWire plugin |
+| Windows (portable) | `Linclip-windows-x64.zip` – unpack and run `Linclip.exe`; ffmpeg and Qt are included |
 
 ### Platform notes
 

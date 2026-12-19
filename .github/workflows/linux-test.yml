@@ -17,10 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         session: [x11, wayland]
-        build: [current, v1.7.0]
-        exclude:
-          - session: wayland  # prüft nur den Weg der Taste über das Protokoll, das hat 1.7.0 nicht
-            build: v1.7.0
+        build: [current]  # Vergleich mit alten Clipline-Versionen entfällt: die heißen anders (clipline, WSoftware)
     name: ${{ matrix.session }} (${{ matrix.build }})
     steps:
       - uses: actions/checkout@v4
