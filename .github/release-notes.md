@@ -9,7 +9,7 @@
 
 **Downloads**
 
-- **Linux (portabel):** `linclip-linux-x86_64.tar.gz` entpacken und `./linclip` starten. Braucht Qt 6.4+, ffmpeg und für Wayland GStreamer mit PipeWire-Plugin (Arch: `sudo pacman -S qt6-base qt6-wayland ffmpeg gst-plugin-pipewire gst-plugins-base`, Ubuntu 24.04+: `sudo apt install qt6-wayland ffmpeg gstreamer1.0-pipewire gstreamer1.0-tools`).
+- **Linux (portabel):** `linclip-linux-x86_64.tar.gz` entpacken und `./linclip` starten. Braucht Qt 6.4+, ffmpeg und für Wayland GStreamer mit PipeWire-Plugin (Arch: `sudo pacman -S qt6-base qt6-wayland ffmpeg gst-plugin-pipewire gst-plugins-base`, Debian 12+ / Ubuntu 24.04+: `sudo apt install qt6-wayland ffmpeg gstreamer1.0-pipewire gstreamer1.0-tools`).
 - **Windows (portabel, ohne Installation):** `Linclip-windows-x64.zip` entpacken und `Linclip.exe` starten. ffmpeg und Qt sind dabei. Das Programm ist nicht signiert: Windows SmartScreen fragt beim ersten Start („Weitere Informationen“ → „Trotzdem ausführen“).
 
 Lizenz: Apache 2.0 (LICENSE, NOTICE). Das Windows-Paket enthält FFmpeg (GPL) und Qt (LGPLv3), Details in `licenses/THIRD-PARTY.md`.
