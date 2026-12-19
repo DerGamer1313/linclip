@@ -5,12 +5,13 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
-  # Von Hand starten: mit Version (z. B. 1.9.2) wird veröffentlicht und das Tag v<Version> angelegt, ohne Version nur gebaut
+    # Eigene Tags linclip-v<Version>: die v*-Tags im Fork gehören zu Clipline
+    tags: ['linclip-v*']
+  # Von Hand starten: mit Version (z. B. 1.1) wird veröffentlicht und das Tag linclip-v<Version> angelegt, ohne Version nur gebaut
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to publish, e.g. 1.9.2 (empty = build only)'
+        description: 'Version to publish, e.g. 1.1 (empty = build only)'
         required: false
         default: ''
 
@@ -19,8 +20,8 @@ permissions:
 
 env:
   QT_VERSION: '6.8.3'
-  # Tag des Releases: das gepushte Tag oder v<Version> beim Start von Hand; leer = nur bauen
-  CL_TAG: ${{ github.ref_type == 'tag' && github.ref_name || (inputs.version != '' && format('v{0}', inputs.version) || '') }}
+  # Tag des Releases: das gepushte Tag oder linclip-v<Version> beim Start von Hand; leer = nur bauen
+  CL_TAG: ${{ github.ref_type == 'tag' && github.ref_name || (inputs.version != '' && format('linclip-v{0}', inputs.version) || '') }}
 
 jobs:
   windows:
@@ -96,9 +97,6 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
           cmake --build build
           strip build/linclip
-      - name: Version
-        run: |
-          if [ -n "${CL_TAG}" ]; then echo "VER=${CL_TAG#v}" >> "$GITHUB_ENV"; else echo "VER=0.0.0" >> "$GITHUB_ENV"; fi
       - name: tar.gz package
         run: |
           D=linclip-linux-x86_64
@@ -114,7 +112,7 @@ jobs:
           path: linclip-linux-x86_64.tar.gz
 
   release:
-    if: ${{ always() && (startsWith(github.ref, 'refs/tags/v') || inputs.version != '') && needs.windows.result == 'success' && needs.linux.result == 'success' }}
+    if: ${{ always() && (startsWith(github.ref, 'refs/tags/linclip-v') || inputs.version != '') && needs.windows.result == 'success' && needs.linux.result == 'success' }}
     needs: [windows, linux]
     runs-on: ubuntu-latest
     steps:
@@ -123,9 +121,12 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Release name
+        run: echo "REL_NAME=Linclip ${CL_TAG#linclip-v}" >> "$GITHUB_ENV"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.CL_TAG }}
+          name: ${{ env.REL_NAME }}
           target_commitish: ${{ github.sha }}
           files: dist/*
           # Kurze Notizen auf Deutsch (.github/release-notes.md)
